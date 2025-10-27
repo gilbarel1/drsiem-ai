@@ -4,7 +4,7 @@
 ---
 
 ## 🔍 Overview
-**SEIMDoctor.ai** is a **multi-agent system (MAS)** that automates the lifecycle of **Security Information and Event Management (SIEM)** rules.  
+**DrSIEM.ai** is a **multi-agent system (MAS)** that automates the lifecycle of **Security Information and Event Management (SIEM)** rules.  
 The system coordinates specialized AI agents to handle rule generation, optimization, translation, and explainability — transforming manual, time-consuming security operations into an adaptive and intelligent workflow.
 
 ---
