@@ -1,6 +1,6 @@
-import { StateGraph, START, END, Annotation } from "@langchain/langgraph";
 import { ChatOpenAI } from "@langchain/openai";
-import { SystemMessage, HumanMessage, AIMessage, type BaseMessage } from "@langchain/core/messages";
+import { createAgent, tool } from "langchain";
+import z from "zod";
 
 const model = new ChatOpenAI({
   modelName: "z-ai/glm-4.5-air:free",
@@ -11,36 +11,35 @@ const model = new ChatOpenAI({
   },
 });
 
-// State definition for optimizer
-const OptimizerState = Annotation.Root({
-  messages: Annotation<BaseMessage[]>({
-    reducer: (x, y) => x.concat(y),
-  }),
+const optimizer = createAgent({
+  model: model,
+  systemPrompt:
+    "You are a SIEM rule optimization agent. You analyze detection rules and optimize them for " +
+    "better performance, efficiency, and readability. Identify redundant conditions, simplify complex logic, " +
+    "and suggest improvements while maintaining the rule's detection capabilities.",
 });
 
-// Optimizer node that improves SIEM rules
-async function optimizerNode(state: typeof OptimizerState.State) {
-  const systemPrompt = new SystemMessage(
-    "You are a SIEM rule optimizer agent. You analyze detection rules and optimize them to " +
-    "reduce false positives, improve performance, and enhance detection accuracy. " +
-    "Provide specific recommendations and optimized versions of the rules with explanations."
+const invokeOptimizer = async (input: { rule: string; ruleFormat: "SIGMA" | "Splunk SPL" | "QRadar AQL" }) => {
+  return await optimizer.invoke(
+    {
+      messages: [
+        { role: "user", content: `Optimize the following ${input.ruleFormat} detection rule for better performance and readability: ${input.rule}` },
+      ],
+    }
   );
+};
 
-  const messages = [systemPrompt, ...state.messages];
-  const response = await model.invoke(messages);
-
-  return {
-    messages: [response],
-  };
-}
-
-// Build the optimizer subgraph
-const optimizerGraph = new StateGraph(OptimizerState)
-  .addNode("optimize", optimizerNode)
-  .addEdge(START, "optimize")
-  .addEdge("optimize", END);
-
-export const optimizerSubgraph = optimizerGraph.compile();
-
-
-
+export const optimizerTool = tool(
+  invokeOptimizer,
+  {
+    name: "optimizer",
+    description:
+      "Optimize a detection rule for better performance, efficiency, and readability.",
+    schema: z.object({
+      rule: z.string().describe("The detection rule to optimize."),
+      ruleFormat: z
+        .enum(["SIGMA", "Splunk SPL", "QRadar AQL"])
+        .describe("The format of the detection rule."),
+    }),
+  }
+);
