@@ -11,7 +11,7 @@ const model = new ChatOpenAI({
   },
 });
 
-const translator = createAgent({
+export const translator = createAgent({
   model: model,
   systemPrompt:
     "You are a SIEM rule translator agent. You translate detection rules between different formats " +
