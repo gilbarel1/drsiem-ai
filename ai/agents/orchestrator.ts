@@ -1,11 +1,9 @@
-import dotenv from "dotenv";
-dotenv.config();
 import { ChatOpenAI } from "@langchain/openai";
 import { createAgent, HumanMessage, SystemMessage } from "langchain";
 import { z } from "zod";
 import { translatorTool } from "./translator";
 import { optimizerTool } from "./optimizer";
-import { techniqueToSigmaTool } from "./TechniqueToSigmaAgent";
+import { techniqueToSigmaTool } from "./rule-gen";
 
 const model = new ChatOpenAI({
   modelName: "z-ai/glm-4.5-air:free",

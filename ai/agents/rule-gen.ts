@@ -12,7 +12,6 @@ const model = new ChatOpenAI({
     configuration: {
         baseURL: "https://openrouter.ai/api/v1",
     }
-    
 })
 
 export const techniqueToSigmaAgent = createAgent({
