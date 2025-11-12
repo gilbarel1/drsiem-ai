@@ -1,36 +1,33 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🧠 DrSIEM.ai  
+**Autonomous Multi-Agent System for SIEM Rule Automation and Optimization**
 
-## Getting Started
+---
 
-First, run the development server:
+## 🔍 Overview
+**DrSIEM.ai** is a **multi-agent system (MAS)** that automates the lifecycle of **Security Information and Event Management (SIEM)** rules.  
+The system coordinates specialized AI agents to handle rule generation, optimization, translation, and explainability — transforming manual, time-consuming security operations into an adaptive and intelligent workflow.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 🎯 Objectives
+- Automate SIEM rule creation, optimization, and translation.
+- Integrate **Cyber Threat Intelligence (CTI)** feeds into rule workflows.
+- Reduce false positives and improve detection accuracy.
+- Provide **explainable results** and analyst-friendly interaction.
+- Support cross-platform SIEM deployment (Splunk, QRadar).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## ⚙️ System Architecture
+The system is built as a **multi-agent microservices framework**, managed by a central **Orchestrator**.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Main Components:**
+| Agent | Function |
+|--------|-----------|
+| **CTI Agent** | Receives CTI data and automatically generates corresponding SIEM detection rules. |
+| **RuleGen Agent** | Generates detection rules based on CTI or MITRE ATT&CK Tactics, Techniques and Procedures (TTPs). |
+| **Optimizer Agent** | Analyzes a given SIEM rule against an existing rule repository to identify redundancy or overlap. |
+| **Translator Agent** | Converts SIGMA rules into Splunk SPL and QRadar AQL. |
+| **TTP Agent** | Maps a given SIEM rule to its relevant MITRE ATT&CK TTPs. |
+| **Orchestrator** | Routes user requests and coordinates agents through APIs or message queues. |
+| **Frontend (Dashboard)** | React-based UI for rule management, visualization, and testing. |
