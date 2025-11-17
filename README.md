@@ -24,10 +24,10 @@ The system is built as a **multi-agent microservices framework**, managed by a c
 **Main Components:**
 | Agent | Function |
 |--------|-----------|
-| **CTI Agent** | Integrates STIX/TAXII or MISP threat feeds into rule context. |
-| **RuleGen Agent** | Generates detection rules based on CTI or MITRE ATT&CK TTPs. |
-| **Optimizer Agent** | Tunes rules to minimize false positives using sandbox evaluation. |
-| **Translator Agent** | Converts SIGMA rules into Splunk SPL and QRadar AQL. |
-| **Explainability Agent** | Generates human-readable explanations for rule behavior. |
+| **CTI Agent** | Receives CTI data and automatically generates corresponding SIEM detection rules. |
+| **RuleGen Agent** | Generates detection rules based on MITRE ATT&CK Tactics, Techniques and Procedures (TTPs). |
+| **Optimizer Agent** | Analyzes a given SIEM rule against an existing rule repository to identify redundancy or overlap. |
+| **Translator Agent** | Converts SIGMA rules into Splunk SPL and QRadar AQL and vice versa. |
+| **TTP Agent** | Maps a given SIEM rule to its relevant MITRE ATT&CK TTPs. |
 | **Orchestrator** | Routes user requests and coordinates agents through APIs or message queues. |
 | **Frontend (Dashboard)** | React-based UI for rule management, visualization, and testing. |
