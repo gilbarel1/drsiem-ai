@@ -4,9 +4,14 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:full": "node scripts/dev-with-services.js",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "pysigma:start": "node scripts/pysigma_service.js start",
+    "pysigma:stop": "node scripts/pysigma_service.js stop",
+    "pysigma:restart": "node scripts/pysigma_service.js restart",
+    "pysigma:status": "node scripts/pysigma_service.js status"
   },
   "dependencies": {
     "@ai-sdk/langchain": "^1.0.87",
