@@ -42,3 +42,12 @@ yarn-error.log*
 /playwright-report/
 /blob-report/
 /playwright/*
+
+# python / pySigma service
+services/pysigma/venv/
+services/pysigma/__pycache__/
+services/pysigma/*.pyc
+services/pysigma/*.pid
+*.py[cod]
+*$py.class
+.Python

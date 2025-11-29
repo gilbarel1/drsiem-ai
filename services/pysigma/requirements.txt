@@ -1,0 +1,8 @@
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+pydantic==2.10.3
+pyparsing>=3.1.0,<3.2.0
+pysigma==0.11.16
+pysigma-backend-splunk==1.1.0
+# pysigma-backend-qradar - REMOVED: Incompatible with pySigma 0.11+ (requires <0.9.0)
+# QRadar translations will use LLM fallback instead
