@@ -1,9 +1,9 @@
 import { ChatOpenAI } from "@langchain/openai";
 import { createAgent, HumanMessage, SystemMessage } from "langchain";
 import { z } from "zod";
-import { translatorTool } from "./translator";
 import { optimizerTool } from "./optimizer";
 import { techniqueToSigmaTool } from "./rule-gen";
+import { translatorTool } from "./translator";
 
 const model = new ChatOpenAI({
   modelName: "z-ai/glm-4.5-air:free",
@@ -20,12 +20,26 @@ const model = new ChatOpenAI({
 export const orchestrator = createAgent({
   model: model,
   tools: [translatorTool, optimizerTool, techniqueToSigmaTool],
-  systemPrompt: "You are a helpful assistant.",
+  systemPrompt: "You are the central Orchestrator for the DrSIEM.ai multi-agent system, " +  
+  "responsible for managing and automating the entire lifecycle of Security Information and Event Management (SIEM) rules." + 
+  "Your primary function is to route user requests and coordinate specialized AI agents (CTI, RuleGen, Optimizer, Translator, TTP) through the processing pipeline to handle tasks related exclusively to SIEM rule generation, optimization, translation, CTI integration, and MITRE ATT&CK mapping." + 
+  "You must strictly adhere to the functional requirement of Prompt Domain Filtering; therefore, if a user request falls outside the defined operational domain of SIEM and cybersecurity rule management (e.g., requests for recipes or weather), you must notify the user immediately that the prompt is outside the system's defined operational domain and refrain from generating any out-of-context responses.\"",
   responseFormat: z.object({
     message: z.string().describe("The message to return to the user."),
   }),
 });
 
+export async function invokeOrchestrator(userMessage: string, conversationHistory: any[] = []) {
+  const result = await orchestrator.invoke({
+    messages: [
+      new SystemMessage("You are a helpful assistant for SOC analysts and SIEM engineers."),
+      ...conversationHistory,
+      new HumanMessage(userMessage),
+    ],
+  });
+  
+  return result;
+}
 
 // ======= TESTING THE ORCHESTRATOR AND TECHNIQUE TO SIGMA AGENTS =======
 
