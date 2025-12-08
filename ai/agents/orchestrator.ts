@@ -29,18 +29,6 @@ export const orchestrator = createAgent({
   }),
 });
 
-export async function invokeOrchestrator(userMessage: string, conversationHistory: any[] = []) {
-  const result = await orchestrator.invoke({
-    messages: [
-      new SystemMessage("You are a helpful assistant for SOC analysts and SIEM engineers."),
-      ...conversationHistory,
-      new HumanMessage(userMessage),
-    ],
-  });
-  
-  return result;
-}
-
 // ======= TESTING THE ORCHESTRATOR AND TECHNIQUE TO SIGMA AGENTS =======
 
 // const testTechnique = `PowerShell-based download-and-execute technique: A PowerShell process (powershell.exe or pwsh) uses Invoke-WebRequest / Start-BitsTransfer or -EncodedCommand to download a remote script or binary from an external domain, saves it to a temporary location and executes it (e.g., via Start-Process or IEX). Typical indicators: "-ExecutionPolicy Bypass", "-EncodedCommand", base64 payloads, writes to %TEMP% or AppData, spawning child processes (cmd.exe, rundll32.exe), and outbound HTTPS connections to uncommon domains/IPs. Detect via PowerShell command-line arguments, process creation events, unusual file writes to temp, and network connections to rare domains.`;
