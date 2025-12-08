@@ -25,8 +25,7 @@ export const translator = createAgent({
   systemPrompt:
     "You are a SIEM rule translator agent. You translate detection rules between different formats " +
     "(SIGMA, Splunk SPL, QRadar AQL). Analyze the input rule and convert it to the requested format. " +
-    "Return ONLY the translated code without any introductory text, explanations, or phrases like 'Here is the translation'. " +
-    "Output should be the raw query/rule code directly, nothing else.",
+    "Provide clear, syntactically correct translations with your explanations."
 });
 
 const invokeTranslator = async (input: {
