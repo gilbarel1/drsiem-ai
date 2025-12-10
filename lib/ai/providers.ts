@@ -29,14 +29,12 @@ export const myProvider = isTestEnvironment
     })()
   : customProvider({
       languageModels: {
-        "chat-model": openrouter.languageModel("google/gemini-2.5-flash-lite"),
+        "chat-model": openrouter("x-ai/grok-4.1-fast"),
         "chat-model-reasoning": wrapLanguageModel({
-          model: openrouter.languageModel("google/gemini-2.5-flash-lite"),
+          model: openrouter("x-ai/grok-4.1-fast"),
           middleware: extractReasoningMiddleware({ tagName: "think" }),
         }),
-        "title-model": openrouter.languageModel("google/gemini-2.5-flash-lite"),
-        "artifact-model": openrouter.languageModel(
-          "google/gemini-2.5-flash-lite"
-        ),
+        "title-model": openrouter("x-ai/grok-4.1-fast"),
+        "artifact-model": openrouter("x-ai/grok-4.1-fast"),
       },
     });

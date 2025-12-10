@@ -7,8 +7,9 @@ import "./globals.css";
 import { SessionProvider } from "next-auth/react";
 
 export const metadata: Metadata = {
-  title: "Dr.SIEM - Your AI security agent",
-  description: "Dr.SIEM is your AI security agent.",
+  metadataBase: new URL("https://chat.vercel.ai"),
+  title: "DrSIEM.ai - AI-Powered Security Agent",
+  description: "DrSIEM.ai is an AI-powered security agent that helps you detect and respond to security threats.",
 };
 
 export const viewport = {

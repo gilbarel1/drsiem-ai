@@ -15,11 +15,10 @@ type SuggestedActionsProps = {
 
 function PureSuggestedActions({ chatId, sendMessage }: SuggestedActionsProps) {
   const suggestedActions = [
-  "Write a Splunk rule to detect a DDoS attack.",
-  "Generate a security alert for failed admin logins using Sentinel.",
-  "Create an ELK query that identifies suspicious PowerShell activity.",
-  "Summarize top security incidents in the last 24 hours from these SIEM logs.",
-
+    "Write a splunk query to detect DDoS attacks",
+    "Go over the logs and find the source of the attack",
+    "Translate this rule to QRadar AQL",
+    "Optimize this rule for better performance",
   ];
 
   return (

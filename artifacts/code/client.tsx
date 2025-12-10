@@ -278,4 +278,3 @@ export const codeArtifact = new Artifact<"code", Metadata>({
     },
   ],
 });
-

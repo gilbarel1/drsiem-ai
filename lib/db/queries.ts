@@ -246,7 +246,9 @@ export async function getChatById({ id }: { id: string }) {
 export async function saveMessages({ messages }: { messages: DBMessage[] }) {
   try {
     return await db.insert(message).values(messages);
-  } catch (_error) {
+  } catch (error) {
+    console.error("saveMessages error:", error);
+    console.error("Messages:", JSON.stringify(messages, null, 2));
     throw new ChatSDKError("bad_request:database", "Failed to save messages");
   }
 }

@@ -14,12 +14,19 @@ const PORT = process.env.PYSIGMA_PORT || 8000;
 
 // Use venv Python if available, otherwise system Python
 const VENV_PYTHON = process.platform === 'win32'
+  ? path.join(SERVICE_DIR, '.venv', 'Scripts', 'python.exe')
+  : path.join(SERVICE_DIR, '.venv', 'bin', 'python');
+
+// Fallback to legacy 'venv' folder name
+const LEGACY_VENV_PYTHON = process.platform === 'win32'
   ? path.join(SERVICE_DIR, 'venv', 'Scripts', 'python.exe')
   : path.join(SERVICE_DIR, 'venv', 'bin', 'python');
 
 const PYTHON_CMD = fs.existsSync(VENV_PYTHON)
   ? VENV_PYTHON
-  : (process.platform === 'win32' ? 'python' : 'python3');
+  : fs.existsSync(LEGACY_VENV_PYTHON)
+    ? LEGACY_VENV_PYTHON
+    : (process.platform === 'win32' ? 'python' : 'python3');
 
 /**
  * Check if service is already running

@@ -1,56 +1,42 @@
 import { toUIMessageStream } from "@ai-sdk/langchain";
 import { AIMessage, HumanMessage } from "@langchain/core/messages";
-import { createUIMessageStream, JsonToSseTransformStream } from "ai";
-import { after } from "next/server";
 import {
-  createResumableStreamContext,
-  type ResumableStreamContext,
-} from "resumable-stream";
+  createUIMessageStream,
+  JsonToSseTransformStream,
+  type UIMessage,
+} from "ai";
 import { orchestrator } from "@/ai/agents/orchestrator";
 import { auth, type UserType } from "@/app/(auth)/auth";
 import type { VisibilityType } from "@/components/visibility-selector";
 import { entitlementsByUserType } from "@/lib/ai/entitlements";
 import type { ChatModel } from "@/lib/ai/models";
 import {
-  createStreamId,
   deleteChatById,
   getChatById,
   getMessageCountByUserId,
   getMessagesByChatId,
   saveChat,
   saveMessages,
-  updateChatLastContextById,
 } from "@/lib/db/queries";
 import type { DBMessage } from "@/lib/db/schema";
 import { ChatSDKError } from "@/lib/errors";
 import type { ChatMessage } from "@/lib/types";
-import type { AppUsage } from "@/lib/usage";
 import { convertToUIMessages, generateUUID } from "@/lib/utils";
 import { generateTitleFromUserMessage } from "../../actions";
 import { type PostRequestBody, postRequestBodySchema } from "./schema";
 
 export const maxDuration = 60;
 
-let globalStreamContext: ResumableStreamContext | null = null;
+function convertUIMessagesToLangChain(messages: UIMessage[]) {
+  return messages.map((message) => {
+    const textContent = message.parts
+      .map((part) => (part.type === "text" ? part.text : ""))
+      .join("");
 
-export function getStreamContext() {
-  if (!globalStreamContext) {
-    try {
-      globalStreamContext = createResumableStreamContext({
-        waitUntil: after,
-      });
-    } catch (error: any) {
-      if (error.message.includes("REDIS_URL")) {
-        console.log(
-          " > Resumable streams are disabled due to missing REDIS_URL"
-        );
-      } else {
-        console.error(error);
-      }
-    }
-  }
-
-  return globalStreamContext;
+    return message.role === "user"
+      ? new HumanMessage(textContent)
+      : new AIMessage(textContent);
+  });
 }
 
 export async function POST(request: Request) {
@@ -67,10 +53,12 @@ export async function POST(request: Request) {
     const {
       id,
       message,
+      selectedChatModel,
       selectedVisibilityType,
     }: {
       id: string;
       message: ChatMessage;
+      selectedChatModel: ChatModel["id"];
       selectedVisibilityType: VisibilityType;
     } = requestBody;
 
@@ -129,72 +117,43 @@ export async function POST(request: Request) {
       ],
     });
 
-    const streamId = generateUUID();
-    await createStreamId({ streamId, chatId: id });
+    const langChainMessages = convertUIMessagesToLangChain(uiMessages);
 
-    let finalMergedUsage: AppUsage | undefined;
-    console.log("Starting stream");
-    const stream = createUIMessageStream({
-      execute: ({ writer: dataStream }) => {
-        const stream = orchestrator.streamEvents(
-          {
-            messages: uiMessages.map((message) =>
-              message.role === "user"
-                ? new HumanMessage(
-                    message.parts
-                      .map((part) => (part.type === "text" ? part.text : ""))
-                      .join("")
-                  )
-                : new AIMessage(
-                    message.parts
-                      .map((part) => (part.type === "text" ? part.text : ""))
-                      .join("")
-                  )
-            ),
-          },
-          { version: "v2" }
-        );
-
-        dataStream.merge(toUIMessageStream(stream));
+    const langchainStream = orchestrator.streamEvents(
+      {
+        messages: langChainMessages,
       },
-      generateId: generateUUID,
-      onFinish: async ({ messages }) => {
-        await saveMessages({
-          messages: messages.map((currentMessage) => ({
-            id: currentMessage.id,
-            role: currentMessage.role,
-            parts: currentMessage.parts,
-            createdAt: new Date(),
-            attachments: [],
-            chatId: id,
-          })),
-        });
+      { version: "v2" }
+    );
 
-        if (finalMergedUsage) {
+    const stream = createUIMessageStream({
+      execute: ({ writer }) => {
+        writer.merge(toUIMessageStream(langchainStream));
+      },
+      onFinish: async ({ messages: finishedMessages }) => {
+        if (finishedMessages.length > 0) {
           try {
-            await updateChatLastContextById({
-              chatId: id,
-              context: finalMergedUsage,
+            await saveMessages({
+              messages: finishedMessages.map((msg) => ({
+                // LangChain generates non-UUID IDs, so always generate a proper UUID
+                id: generateUUID(),
+                chatId: id,
+                role: msg.role,
+                parts: msg.parts,
+                attachments: [],
+                createdAt: new Date(),
+              })),
             });
-          } catch (err) {
-            console.warn("Unable to persist last usage for chat", id, err);
+          } catch (error) {
+            console.error("Failed to save assistant messages:", error);
+            console.error(
+              "Messages that failed:",
+              JSON.stringify(finishedMessages, null, 2)
+            );
           }
         }
       },
-      onError: () => {
-        return "Oops, an error occurred!";
-      },
     });
-
-    // const streamContext = getStreamContext();
-
-    // if (streamContext) {
-    //   return new Response(
-    //     await streamContext.resumableStream(streamId, () =>
-    //       stream.pipeThrough(new JsonToSseTransformStream())
-    //     )
-    //   );
-    // }
 
     return new Response(stream.pipeThrough(new JsonToSseTransformStream()));
   } catch (error) {

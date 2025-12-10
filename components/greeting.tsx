@@ -13,7 +13,7 @@ export const Greeting = () => {
         initial={{ opacity: 0, y: 10 }}
         transition={{ delay: 0.5 }}
       >
-        I'm Dr.SIEM, your AI security agent
+      I'm DrSIEM.ai, your AI security agent
       </motion.div>
       <motion.div
         animate={{ opacity: 1, y: 0 }}
