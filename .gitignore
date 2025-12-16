@@ -1,24 +1,17 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
+node_modules
+.pnp
+.pnp.js
 
 # testing
-/coverage
+coverage
 
 # next.js
-/.next/
-/out/
-
-# production
-/build
+.next/
+out/
+build
 
 # misc
 .DS_Store
@@ -30,21 +23,29 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
 
-# vercel
+# local env files
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# turbo
+.turbo
+
+.env
 .vercel
+.env*.local
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/*
 
-# python / pySigma service
-services/pysigma/venv/
-services/pysigma/__pycache__/
-services/pysigma/*.pyc
-services/pysigma/*.pid
-*.py[cod]
-*$py.class
-.Python
+# Python
+.venv
+venv
+__pycache__
+*.pyc
+*.pid
