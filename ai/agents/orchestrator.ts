@@ -4,6 +4,9 @@ import { z } from "zod";
 import { optimizerTool } from "./optimizer";
 import { techniqueToSigmaTool } from "./rule-gen";
 import { translatorTool } from "./translator";
+// cti and ttp
+import { ctiTool } from "./cti";
+import { ttpTool } from "./ttp";
 
 const model = new ChatOpenAI({
   modelName: "z-ai/glm-4.5-air:free",
@@ -19,7 +22,7 @@ const model = new ChatOpenAI({
 
 export const orchestrator = createAgent({
   model: model,
-  tools: [translatorTool, optimizerTool, techniqueToSigmaTool],
+  tools: [translatorTool, optimizerTool, techniqueToSigmaTool, ctiTool, ttpTool],
   systemPrompt: "You are the central Orchestrator for the DrSIEM.ai multi-agent system, " +  
   "responsible for managing and automating the entire lifecycle of Security Information and Event Management (SIEM) rules." + 
   "Your primary function is to route user requests and coordinate specialized AI agents (CTI, RuleGen, Optimizer, Translator, TTP) through the processing pipeline to handle tasks related exclusively to SIEM rule generation, optimization, translation, CTI integration, and MITRE ATT&CK mapping." + 
