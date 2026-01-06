@@ -21,7 +21,6 @@
     "pysigma:restart": "node scripts/pysigma_service.js restart",
     "pysigma:status": "node scripts/pysigma_service.js status",
     "pysigma:backends": "node -e \"fetch('http://localhost:8000/backends').then(r=>r.json()).then(d=>console.log(JSON.stringify(d.backends,null,2)))\""
-
   },
   "dependencies": {
     "@ai-sdk/gateway": "^2.0.18",
@@ -111,6 +110,7 @@
     "@types/react": "^18",
     "@types/react-dom": "^18",
     "@types/react-syntax-highlighter": "^15.5.13",
+    "concurrently": "^9.2.1",
     "drizzle-kit": "^0.25.0",
     "postcss": "^8",
     "tailwindcss": "^4.1.13",
