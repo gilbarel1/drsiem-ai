@@ -1,5 +1,6 @@
 import { ChatOpenAI } from "@langchain/openai";
 import { createAgent, tool } from "langchain";
+import { parseSplunkSPL, splunkParserSchema } from "../tools/translator/splunk_parser";
 import z from "zod";
 import {
   InvalidSigmaRuleError,
@@ -12,7 +13,7 @@ import {
 } from "../tools/translator/pysigma_bridge";
 
 const model = new ChatOpenAI({
-  modelName: "z-ai/glm-4.5-air:free",
+  modelName: "xiaomi/mimo-v2-flash:free",
   streaming: true,
   apiKey: process.env.OPENROUTER_API_KEY,
   configuration: {
@@ -28,6 +29,29 @@ export const translator = createAgent({
     "Provide clear, syntactically correct translations with your explanations."
 });
 
+/**
+ * Standalone tool: Splunk SPL -> restricted AST (detection subset).
+ * Useful for SPL->Sigma flows and for debugging/validation.
+ */
+export const splunkParserTool = tool(
+  async (input: { spl: string }) => {
+    const result = parseSplunkSPL(input.spl);
+    return {
+      ok: result.ok,
+      search: result.search,
+      pipes: result.pipes,
+      ast: result.ast,
+      errors: result.errors,
+    };
+  },
+  {
+    name: "splunk_spl_parser",
+    description:
+      "Parse Splunk SPL into a restricted detection AST (AND/OR/NOT, field comparisons, IN lists).",
+    schema: splunkParserSchema,
+  }
+);
+
 const invokeTranslator = async (input: {
   rule: string;
   inputFormat: "SIGMA" | "Splunk SPL" | "QRadar AQL";
@@ -35,23 +59,52 @@ const invokeTranslator = async (input: {
 }) => {
   // Strategy: Use pySigma for SIGMA → SIEM conversions (more accurate)
   // Fall back to LLM for SIEM → SIGMA or when pySigma unavailable
-  
+
   const isFromSigma = input.inputFormat === "SIGMA";
   const backend = mapFormatToBackend(input.outputFormat);
 
   console.log(`[Translator] Translation request: ${input.inputFormat} → ${input.outputFormat}`);
 
+  // Splunk SPL -> SIGMA: parse SPL into AST first, then ask LLM to generate Sigma FROM AST.
+  // This significantly reduces hallucinations compared to giving raw SPL to the LLM.
+  if (input.inputFormat === "Splunk SPL" && input.outputFormat === "SIGMA") {
+    console.log("[Translator] SPL→SIGMA: parsing SPL into AST first");
+    const parsed = parseSplunkSPL(input.rule);
+
+    const astJson = parsed.ast ? JSON.stringify(parsed.ast, null, 2) : "null";
+    const pipesStr = parsed.pipes.length > 0 ? parsed.pipes.join(" | ") : "(none)";
+    const errorsStr = parsed.errors.length > 0 ? parsed.errors.join("\n") : "(none)";
+
+    return await translator.invoke({
+      messages: [
+        {
+          role: "user",
+          content:
+            "Convert the following Splunk SPL detection query into a Sigma rule.\n\n" +
+            "Rules:\n" +
+            "- Use what is representable in Sigma (boolean logic + field matches / lists)\n" +
+            "- Output a valid Sigma YAML rule wrapped in ```yaml code blocks\n\n" +
+            `Original SPL:\n${input.rule}\n\n` +
+            `Parsed search part:\n${parsed.search}\n\n` +
+            `AST:\n${astJson}\n\n` +
+            `Pipe commands:\n${pipesStr}\n\n` +
+            `Parser errors (if any):\n${errorsStr}\n`,
+        },
+      ],
+    });
+  }
+
   if (isFromSigma && backend) {
     // Try pySigma conversion first
     console.log(`[Translator] Using pySigma backend: ${backend}`);
-    
+
     // Check pySigma availability
     const isHealthy = await checkServiceHealth();
     if (!isHealthy) {
       console.warn("[Translator] ⚠️  pySigma service is not running!");
       console.warn("[Translator] 💡 Tip: Start with 'bun run dev:full' to auto-start all services");
       console.warn("[Translator] 🔄 Falling back to LLM-based translation");
-      
+
       // Fall back to LLM immediately
       return await translator.invoke({
         messages: [
@@ -62,11 +115,11 @@ const invokeTranslator = async (input: {
         ],
       });
     }
-    
+
     try {
       const queries = await convertWithPySigma(input.rule, backend);
       console.log(`[Translator] ✓ pySigma conversion successful (${queries.length} query/queries)`);
-      
+
       // Return the converted queries as a formatted response
       return {
         content: queries.length === 1 ? queries[0] : queries.join("\n\n--- OR ---\n\n"),

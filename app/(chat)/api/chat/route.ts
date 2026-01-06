@@ -123,7 +123,9 @@ export async function POST(request: Request) {
       {
         messages: langChainMessages,
       },
-      { version: "v2" }
+      { 
+        version: "v2",
+      }
     );
 
     const stream = createUIMessageStream({
