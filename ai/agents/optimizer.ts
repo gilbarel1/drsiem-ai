@@ -3,7 +3,7 @@ import { createAgent, tool } from "langchain";
 import z from "zod";
 
 const model = new ChatOpenAI({
-  modelName: "z-ai/glm-4.5-air:free",
+  modelName: "xiaomi/mimo-v2-flash:free",
   streaming: true,
   apiKey: process.env.OPENROUTER_API_KEY,
   configuration: {

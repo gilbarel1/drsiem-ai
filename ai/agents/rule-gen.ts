@@ -5,7 +5,7 @@ import { getTechniquesTool } from "../tools/shared/getTechniques";
 import { getMitigationsByTechniqueIdTool } from "../tools/shared/getMitigationsByTechniqueId";
 
 const model = new ChatOpenAI({
-    modelName: "z-ai/glm-4.5-air:free",
+    modelName: "xiaomi/mimo-v2-flash:free",
     streaming: true,
     apiKey: process.env.OPENROUTER_API_KEY,
     modelKwargs: {
