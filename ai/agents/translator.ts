@@ -13,7 +13,7 @@ import {
 } from "../tools/translator/pysigma_bridge";
 
 const model = new ChatOpenAI({
-  modelName: "z-ai/glm-4.5-air:free",
+  modelName: "xiaomi/mimo-v2-flash:free",
   streaming: true,
   apiKey: process.env.OPENROUTER_API_KEY,
   configuration: {
@@ -41,8 +41,6 @@ export const splunkParserTool = tool(
       search: result.search,
       pipes: result.pipes,
       ast: result.ast,
-      regexConstraints: result.regexConstraints,
-      unsupported: result.unsupported,
       errors: result.errors,
     };
   },
@@ -75,8 +73,6 @@ const invokeTranslator = async (input: {
     const parsed = parseSplunkSPL(input.rule);
 
     const astJson = parsed.ast ? JSON.stringify(parsed.ast, null, 2) : "null";
-    const regexJson = JSON.stringify(parsed.regexConstraints ?? [], null, 2);
-    const unsupportedStr = (parsed.unsupported ?? []).join(", ") || "(none)";
     const errorsStr = (parsed.errors ?? []).join("\n") || "(none)";
 
     return await translator.invoke({
@@ -92,8 +88,6 @@ const invokeTranslator = async (input: {
             `Original SPL:\n${input.rule}\n\n` +
             `Parsed search part (before first |):\n${parsed.search}\n\n` +
             `AST (restricted):\n${astJson}\n\n` +
-            `Regex constraints (from pipes):\n${regexJson}\n\n` +
-            `Unsupported pipeline commands:\n${unsupportedStr}\n\n` +
             `Parser diagnostics (if any):\n${errorsStr}\n`,
         },
       ],
