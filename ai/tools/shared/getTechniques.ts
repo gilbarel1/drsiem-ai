@@ -19,7 +19,6 @@ const getTechniquesByKeywords = async (input: { keywords: string[] }) => {
     nResults: 5,
   });
 
-  
 
   const formattedResults =
     results.ids[0]?.map((id, index) => ({
@@ -28,7 +27,6 @@ const getTechniquesByKeywords = async (input: { keywords: string[] }) => {
       name: results.documents[0]?.[index] ?? "",
       description: results.metadatas[0]?.[index]?.description ?? "",
     })) ?? [];
-  console.log("Techniques found:", formattedResults);
   return formattedResults;
 };
 
