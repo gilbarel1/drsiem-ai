@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  serverExternalPackages: [
+    "chromadb",
+    "@chroma-core/default-embed",
+    "@chroma-core/ai-embeddings-common",
+  ],
   images: {
     remotePatterns: [
       {
