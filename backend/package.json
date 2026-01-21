@@ -1,0 +1,33 @@
+{
+  "name": "backend",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "bun run index.ts --watch"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/node": "^25.0.8",
+    "@types/pg": "^8.16.0",
+    "drizzle-kit": "^0.31.8",
+    "tsx": "^4.21.0"
+  },
+  "peerDependencies": {
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@chroma-core/default-embed": "^0.1.9",
+    "@elysiajs/cors": "^1.4.1",
+    "@mitre-attack/attack-data-model": "beta",
+    "@openrouter/ai-sdk-provider": "^1.5.4",
+    "ai": "catalog:",
+    "better-auth": "catalog:",
+    "chromadb": "^3.2.1",
+    "dotenv": "^17.2.3",
+    "drizzle-orm": "^0.45.1",
+    "drizzle-typebox": "^0.3.3",
+    "elysia": "^1.4.22",
+    "pg": "^8.16.3"
+  }
+}
