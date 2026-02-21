@@ -1,33 +1,36 @@
-import { useChat } from "@ai-sdk/react";
-import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
-import {
-  Message,
-  MessageContent,
-  MessageResponse,
-} from "@/components/ai-elements/message";
 import {
   Conversation,
   ConversationContent,
   ConversationScrollButton,
 } from "@/components/ai-elements/conversation";
+import {
+  Message,
+  MessageContent,
+  MessageResponse,
+} from "@/components/ai-elements/message";
 import ChatEmpty from "@/components/chat-empty";
 import {
   InputGroup,
   InputGroupButton,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import { authClient } from "@/lib/auth";
+import { generateUUID } from "@/lib/utils";
+import { useChat } from "@ai-sdk/react";
 import { ArrowUpIcon, SquareIcon } from "@phosphor-icons/react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   DefaultChatTransport,
   lastAssistantMessageIsCompleteWithToolCalls,
 } from "ai";
-import { generateUUID } from "@/lib/utils";
+import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
 import type { MyUIMessage } from "../../../backend/src/siem-agent/types";
-import { useQueryClient } from "@tanstack/react-query";
-import { authClient } from "@/lib/auth";
-import { useLocation, useNavigate } from "@tanstack/react-router";
+import { CTIAgent } from "./agents/cti-agent";
+import { OptimizerAgent } from "./agents/optimizer-agent";
 import { RuleGenAgent } from "./agents/rule-gen-agent";
 import { TranslatorAgent } from "./agents/translator-agent";
+import { TTPAgent } from "./agents/ttp-agent";
 
 export default function Chat({
   chatId,
@@ -150,6 +153,27 @@ export default function Chat({
                       case "tool-translatorSubAgent":
                         return (
                           <TranslatorAgent
+                            key={`${message.id}-${i}`}
+                            part={part}
+                          />
+                        );
+                      case "tool-ttpSubAgent":
+                        return (
+                          <TTPAgent
+                            key={`${message.id}-${i}`}
+                            part={part}
+                          />
+                        );
+                      case "tool-optimizerSubAgent":
+                        return (
+                          <OptimizerAgent
+                            key={`${message.id}-${i}`}
+                            part={part}
+                          />
+                        );
+                      case "tool-ctiSubAgent":
+                        return (
+                          <CTIAgent
                             key={`${message.id}-${i}`}
                             part={part}
                           />

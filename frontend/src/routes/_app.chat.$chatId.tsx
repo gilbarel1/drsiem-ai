@@ -1,10 +1,10 @@
 import Chat from "@/components/chat";
 import ChatNotFound from "@/components/chat-not-found";
+import { authClient } from "@/lib/auth";
 import { eden } from "@/lib/eden";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import type { MyUIMessage } from "../../../backend/src/modules/ai/model";
-import { useQuery } from "@tanstack/react-query";
-import { authClient } from "@/lib/auth";
 
 export const Route = createFileRoute("/_app/chat/$chatId")({
   component: RouteComponent,
@@ -33,12 +33,12 @@ function RouteComponent() {
     return null;
   }
 
-  // Wait for messages to load after session is ready
-  if (isFetching && !data) {
+  // Wait for messages to load after session is ready (initial load only)
+  if (!data && !error) {
     return null;
   }
 
-  if ((data && data.length === 0) || error) return <ChatNotFound />;
+  if (error) return <ChatNotFound />;
 
   return <Chat key={chatId} chatId={chatId} initialMessages={data ?? []} />;
 }

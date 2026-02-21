@@ -196,7 +196,7 @@ export async function getMessagesByChatId({
       .from(chatTable)
       .where(and(eq(chatTable.id, id), eq(chatTable.userId, userId)))
       .limit(1);
-    if (!chat) {
+    if (!chat.length) {
       console.error(`Chat with id ${id} not found`);
       throw status(404, `Chat with id ${id} not found`);
     }

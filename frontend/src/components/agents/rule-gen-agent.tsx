@@ -1,7 +1,11 @@
-import type { AgentEvent } from "../../../../backend/src/siem-agent/utils/streamSubagent";
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { cn } from "@/lib/utils";
 import { MagnifyingGlassIcon, SpinnerIcon } from "@phosphor-icons/react";
+import {
+  AlertCircleIcon,
+  BrainIcon,
+  CheckCircle2Icon,
+} from "lucide-react";
+import type { AgentEvent } from "../../../../backend/src/siem-agent/utils/streamSubagent";
 import {
   ChainOfThought,
   ChainOfThoughtContent,
@@ -10,11 +14,7 @@ import {
   ChainOfThoughtSearchResults,
   ChainOfThoughtStep,
 } from "../ai-elements/chain-of-thoughts";
-import {
-  AlertCircleIcon,
-  CheckCircle2Icon,
-  BrainIcon,
-} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 
 interface RuleGenAgentProps {
   part: {
@@ -132,7 +132,7 @@ function renderToolContent(event: AgentEvent & { type: "tool" }) {
       <div>
         Input: <span className="font-mono">{JSON.stringify(event.input)}</span>
       </div>
-      {event.output && (
+      {!!event.output && (
         <div>
           Output:{" "}
           <span className="font-mono">{JSON.stringify(event.output)}</span>
@@ -167,7 +167,37 @@ export function RuleGenAgent({ part }: RuleGenAgentProps) {
     case "output-available": {
       const output = part.output;
       const isStreaming = part.preliminary;
-      const events = output?.events || [];
+      const rawEvents = output?.events || [];
+
+      // Deduplicate tool events with the same toolName + input.
+      // When the agent calls the same tool with identical arguments multiple times,
+      // only show it once – preferring the 'complete' version over 'pending'.
+      const events = rawEvents.reduce<typeof rawEvents>((acc, event) => {
+        if (event.type !== "tool") {
+          acc.push(event);
+          return acc;
+        }
+        const key = `${event.toolName}:${JSON.stringify(event.input)}`;
+        const existingIdx = acc.findIndex(
+          (e) =>
+            e.type === "tool" &&
+            `${e.toolName}:${JSON.stringify(e.input)}` === key
+        );
+        if (existingIdx === -1) {
+          acc.push(event);
+        } else {
+          // Upgrade to the more complete version
+          const existing = acc[existingIdx];
+          if (
+            existing.type === "tool" &&
+            event.status === "complete" &&
+            existing.status === "pending"
+          ) {
+            acc[existingIdx] = event;
+          }
+        }
+        return acc;
+      }, []);
 
       return (
 
@@ -236,7 +266,9 @@ export function RuleGenAgent({ part }: RuleGenAgentProps) {
                             ? "Searching for techniques"
                             : event.toolName === "getMitigationByTechniqueId"
                             ? "Searching for mitigations"
-                            : "Unknown tool"
+                            : event.toolName === "validateSigmaRule"
+                            ? "Validating Sigma rule"
+                            : "Using unknown tool"
                         }
                         status={isToolActive ? "active" : "complete"}
                       >

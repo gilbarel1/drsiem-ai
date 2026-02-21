@@ -1,28 +1,26 @@
+import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+import {
+    convertToModelMessages,
+    createUIMessageStream,
+    JsonToSseTransformStream,
+    TypeValidationError,
+    validateUIMessages
+} from "ai";
 import { status } from "elysia";
+import { orchestrator } from "../../siem-agent/agents/orchestrator";
+import { tools, type MyUIMessage } from "../../siem-agent/types";
 import { AIModel } from "./model";
 import {
-  getChatById,
-  getMessagesByChatId,
-  saveChat,
-  saveMessage,
+    getChatById,
+    getMessagesByChatId,
+    saveChat,
+    saveMessage,
 } from "./service";
 import {
-  convertToUIMessages,
-  generateMessageId,
-  generateTitleFromUserMessage,
+    convertToUIMessages,
+    generateMessageId,
+    generateTitleFromUserMessage,
 } from "./utils";
-import {
-  convertToModelMessages,
-  createUIMessageStream,
-  JsonToSseTransformStream,
-  streamText,
-  TypeValidationError,
-  validateUIMessages,
-  smoothStream,
-} from "ai";
-import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { tools, type MyUIMessage } from "../../siem-agent/types";
-import { orchestrator } from "../../siem-agent/agents/orchestrator";
 
 const openrouter = createOpenRouter({
   apiKey: process.env.OPENROUTER_API_KEY!,
@@ -71,9 +69,14 @@ export async function streamAI({
 
   if (!chat) {
     const t2 = performance.now();
-    const title = await generateTitleFromUserMessage({
-      message: validatedUserMessage,
-    });
+    let title = "New Chat";
+    try {
+      title = await generateTitleFromUserMessage({
+        message: validatedUserMessage,
+      });
+    } catch (e) {
+      console.error("Failed to generate title, using fallback:", e);
+    }
     const t3 = performance.now();
     console.log(`Time for title generation: ${(t3 - t2) / 1000} seconds`);
     await saveChat({ id, userId, title });
@@ -105,8 +108,8 @@ export async function streamAI({
       const result = await orchestrator.stream({
         messages: await convertToModelMessages(validatedMessages),
       });
-      result.consumeStream();
       dataStream.merge(result.toUIMessageStream({ sendReasoning: true }));
+      result.consumeStream();
     },
 
     generateId: generateMessageId,

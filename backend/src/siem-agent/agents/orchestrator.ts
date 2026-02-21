@@ -5,11 +5,17 @@ import { openrouter } from "@openrouter/ai-sdk-provider";
 import { ToolLoopAgent } from "ai";
 import { ruleGenAgentTool } from "./rule-gen";
 import { translatorAgentTool } from "./translator";
+import { ttpTool } from "./ttp";
+import { optimizerAgentTool } from "./optimizer";
+import { ctiTool } from "./cti";
 
 
 export const tools = {
   ruleGenSubAgent: ruleGenAgentTool,
   translatorSubAgent: translatorAgentTool,
+  ttpSubAgent: ttpTool,
+  optimizerSubAgent: optimizerAgentTool,
+  ctiSubAgent: ctiTool,
 };
 
 export const orchestrator = new ToolLoopAgent({

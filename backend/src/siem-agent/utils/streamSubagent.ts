@@ -11,7 +11,7 @@ export type ToolEvent = {
     toolCallId: string;
     toolName: string;
     input: Record<string, unknown>;
-    output?: Record<string, unknown>;
+    output?: unknown;
     status: 'pending' | 'complete';
 };
 
@@ -84,7 +84,7 @@ export async function* streamSubagent(
                 type: 'tool',
                 toolCallId: part.toolCallId,
                 toolName: part.toolName,
-                input: (part.args || (part as any).input) as Record<string, unknown>,
+                input: ((part as any).args ?? (part as any).input) as Record<string, unknown>,
                 status: 'pending',
             });
             currentTextEventIndex = null; // Next text will be a new event
@@ -104,7 +104,7 @@ export async function* streamSubagent(
                 const toolEvent = events[toolEventIndex] as ToolEvent;
                 events[toolEventIndex] = {
                     ...toolEvent,
-                    output: (part.result || (part as any).output) as Record<string, unknown>,
+                    output: ((part as any).result ?? (part as any).output) as unknown,
                     status: 'complete',
                 };
 
@@ -136,7 +136,7 @@ export const agentEventSchema = z.discriminatedUnion('type', [
         toolCallId: z.string(),
         toolName: z.string(),
         input: z.record(z.string(), z.unknown()),
-        output: z.record(z.string(), z.unknown()).optional(),
+        output: z.unknown().optional(),
         status: z.enum(['pending', 'complete']),
     }),
 ]);
