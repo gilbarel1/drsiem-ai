@@ -1,0 +1,20 @@
+{
+  "node": {
+    "7ffb2de462edaa09c8500fed026a1b9861eeda60fb": {
+      "workers": {
+        "app/(auth)/register/page": {
+          "moduleId": 78398,
+          "async": false,
+          "exportedName": "register",
+          "filename": "app/(auth)/actions.ts"
+        }
+      },
+      "layer": {
+        "app/(auth)/register/page": "action-browser"
+      },
+      "exportedName": "register",
+      "filename": "app/(auth)/actions.ts"
+    }
+  },
+  "edge": {}
+}

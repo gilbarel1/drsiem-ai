@@ -1,0 +1,12 @@
+var R=require("../../../../../chunks/[turbopack]_runtime.js")("server/app/(auth)/api/auth/guest/route.js")
+R.c("server/chunks/node_modules_next_d87657ab._.js")
+R.c("server/chunks/node_modules_@opentelemetry_api_build_esm_7e8f41ca._.js")
+R.c("server/chunks/node_modules_jose_dist_node_esm_db23953b._.js")
+R.c("server/chunks/node_modules_@auth_core_f0a64ff1._.js")
+R.c("server/chunks/node_modules_zod_dd23516a._.js")
+R.c("server/chunks/node_modules_drizzle-orm_4a62b89e._.js")
+R.c("server/chunks/node_modules_17304de1._.js")
+R.c("server/chunks/[root-of-the-server]__24b1e2b6._.js")
+R.c("server/chunks/_next-internal_server_app_(auth)_api_auth_guest_route_actions_21d040fd.js")
+R.m("[project]/node_modules/next/dist/esm/build/templates/app-route.js { INNER_APP_ROUTE => \"[project]/app/(auth)/api/auth/guest/route.ts [app-route] (ecmascript)\" } [app-route] (ecmascript)")
+module.exports=R.m("[project]/node_modules/next/dist/esm/build/templates/app-route.js { INNER_APP_ROUTE => \"[project]/app/(auth)/api/auth/guest/route.ts [app-route] (ecmascript)\" } [app-route] (ecmascript)").exports

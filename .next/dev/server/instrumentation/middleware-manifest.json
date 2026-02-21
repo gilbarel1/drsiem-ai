@@ -1,0 +1,13 @@
+{
+  "sorted_middleware": [],
+  "middleware": {},
+  "instrumentation": {
+    "files": [
+      "server/edge/chunks/node_modules_e5e2b804._.js",
+      "server/edge/chunks/[root-of-the-server]__3e9affc3._.js",
+      "server/edge/chunks/turbopack-edge-wrapper_0bae21b0.js"
+    ],
+    "name": "instrumentation"
+  },
+  "functions": {}
+}

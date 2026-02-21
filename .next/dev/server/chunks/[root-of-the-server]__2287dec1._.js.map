@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 34, "column": 0}, "map": {"version":3,"sources":["file:///C:/Users/gilba/Git_vscode/drsiem-ai/app/%28chat%29/api/chat/%5Bid%5D/stream/route.ts"],"sourcesContent":["// Resumable streams are disabled after LangChain migration.\r\n// This stub prevents client-side errors when resumeStream() is called.\r\n\r\nexport async function GET() {\r\n  return new Response(null, { status: 204 });\r\n}\r\n\r\n\r\n"],"names":[],"mappings":"AAAA,4DAA4D;AAC5D,uEAAuE;;;;;AAEhE,eAAe;IACpB,OAAO,IAAI,SAAS,MAAM;QAAE,QAAQ;IAAI;AAC1C"}}]
+}

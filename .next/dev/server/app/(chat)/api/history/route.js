@@ -1,0 +1,12 @@
+var R=require("../../../../chunks/[turbopack]_runtime.js")("server/app/(chat)/api/history/route.js")
+R.c("server/chunks/node_modules_next_b407de81._.js")
+R.c("server/chunks/node_modules_@opentelemetry_api_build_esm_7e8f41ca._.js")
+R.c("server/chunks/node_modules_@auth_core_9f1a4ae9._.js")
+R.c("server/chunks/node_modules_jose_dist_node_esm_db23953b._.js")
+R.c("server/chunks/node_modules_zod_eb564d01._.js")
+R.c("server/chunks/node_modules_drizzle-orm_4a62b89e._.js")
+R.c("server/chunks/node_modules_0bc21762._.js")
+R.c("server/chunks/[root-of-the-server]__4b0ca1c1._.js")
+R.c("server/chunks/_next-internal_server_app_(chat)_api_history_route_actions_2f41bd3d.js")
+R.m("[project]/node_modules/next/dist/esm/build/templates/app-route.js { INNER_APP_ROUTE => \"[project]/app/(chat)/api/history/route.ts [app-route] (ecmascript)\" } [app-route] (ecmascript)")
+module.exports=R.m("[project]/node_modules/next/dist/esm/build/templates/app-route.js { INNER_APP_ROUTE => \"[project]/app/(chat)/api/history/route.ts [app-route] (ecmascript)\" } [app-route] (ecmascript)").exports

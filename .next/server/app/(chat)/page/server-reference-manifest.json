@@ -1,0 +1,65 @@
+{
+  "node": {
+    "40b8e4d2f14d3e134563ed2860873e2e220a206f4f": {
+      "workers": {
+        "app/(chat)/page": {
+          "moduleId": 15048,
+          "async": false,
+          "exportedName": "updateChatVisibility",
+          "filename": "app/(chat)/actions.ts"
+        }
+      },
+      "layer": {
+        "app/(chat)/page": "action-browser"
+      },
+      "exportedName": "updateChatVisibility",
+      "filename": "app/(chat)/actions.ts"
+    },
+    "4007136e0c406645f8c9fa4f04fe2aefcdd6032f4c": {
+      "workers": {
+        "app/(chat)/page": {
+          "moduleId": 15048,
+          "async": false,
+          "exportedName": "getSuggestions",
+          "filename": "artifacts/actions.ts"
+        }
+      },
+      "layer": {
+        "app/(chat)/page": "action-browser"
+      },
+      "exportedName": "getSuggestions",
+      "filename": "artifacts/actions.ts"
+    },
+    "406e3c6eb8bc82e1e7070e3e8c74aab929ab068ca5": {
+      "workers": {
+        "app/(chat)/page": {
+          "moduleId": 15048,
+          "async": false,
+          "exportedName": "deleteTrailingMessages",
+          "filename": "app/(chat)/actions.ts"
+        }
+      },
+      "layer": {
+        "app/(chat)/page": "action-browser"
+      },
+      "exportedName": "deleteTrailingMessages",
+      "filename": "app/(chat)/actions.ts"
+    },
+    "40613d9adbaeaedeeadea328557af30a881f15d8a1": {
+      "workers": {
+        "app/(chat)/page": {
+          "moduleId": 15048,
+          "async": false,
+          "exportedName": "saveChatModelAsCookie",
+          "filename": "app/(chat)/actions.ts"
+        }
+      },
+      "layer": {
+        "app/(chat)/page": "action-browser"
+      },
+      "exportedName": "saveChatModelAsCookie",
+      "filename": "app/(chat)/actions.ts"
+    }
+  },
+  "edge": {}
+}
