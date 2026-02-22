@@ -35,7 +35,6 @@ export async function streamAI({
   message: MyUIMessage;
   userId: string;
 }) {
-  const t0 = performance.now();
 
   const chat = await getChatById({ id });
   let messagesFromDb: AIModel.MessageSelect[] = [];
@@ -68,7 +67,6 @@ export async function streamAI({
   }
 
   if (!chat) {
-    const t2 = performance.now();
     let title = "New Chat";
     try {
       title = await generateTitleFromUserMessage({
@@ -77,8 +75,6 @@ export async function streamAI({
     } catch (e) {
       console.error("Failed to generate title, using fallback:", e);
     }
-    const t3 = performance.now();
-    console.log(`Time for title generation: ${(t3 - t2) / 1000} seconds`);
     await saveChat({ id, userId, title });
     newChatTitle = title;
   }
@@ -93,8 +89,6 @@ export async function streamAI({
       createdAt: new Date(),
     },
   });
-  const t1 = performance.now();
-  console.log(`Time for bureaucratic stuff: ${(t1 - t0) / 1000} seconds`);
 
   const stream = createUIMessageStream({
     execute: async ({ writer: dataStream }) => {

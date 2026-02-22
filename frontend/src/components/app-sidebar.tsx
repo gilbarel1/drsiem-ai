@@ -1,43 +1,46 @@
-import { useState } from "react";
 import {
-  CaretUpDownIcon,
-  ChatIcon,
-  FingerprintIcon,
-  PlusIcon,
-  SignInIcon,
-  SignOutIcon,
-  TrashIcon,
-  XIcon,
+    CaretUpDownIcon,
+    ChatIcon,
+    FingerprintIcon,
+    MoonIcon,
+    PlusIcon,
+    SignInIcon,
+    SignOutIcon,
+    SunIcon,
+    TrashIcon,
+    XIcon,
 } from "@phosphor-icons/react";
+import { useState } from "react";
 
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  useSidebar,
-} from "@/components/ui/sidebar";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { eden } from "@/lib/eden";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+    Sidebar,
+    SidebarContent,
+    SidebarFooter,
+    SidebarGroup,
+    SidebarGroupContent,
+    SidebarGroupLabel,
+    SidebarHeader,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
+    useSidebar,
+} from "@/components/ui/sidebar";
 import { authClient } from "@/lib/auth";
-import type { AIModel } from "../../../backend/src/modules/ai/model";
+import { eden } from "@/lib/eden";
+import { useTheme } from "@/lib/theme";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import type { AIModel } from "../../../backend/src/modules/ai/model";
 
 function getInitials(
   name: string | null | undefined,
@@ -59,6 +62,7 @@ function getInitials(
 export function AppSidebar() {
   const { data } = authClient.useSession();
   const { isMobile } = useSidebar();
+  const { theme, toggleTheme } = useTheme();
   const [deletingChatId, setDeletingChatId] = useState<string | null>(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -230,6 +234,19 @@ export function AppSidebar() {
 
       {/* Auth Footer */}
       <SidebarFooter>
+        {/* Dark mode toggle */}
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={toggleTheme} className="gap-3">
+              {theme === "dark" ? (
+                <SunIcon className="size-4" />
+              ) : (
+                <MoonIcon className="size-4" />
+              )}
+              <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
         {data?.session && data?.user ? (
           <SidebarMenu>
             <SidebarMenuItem>

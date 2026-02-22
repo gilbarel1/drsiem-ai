@@ -3,7 +3,7 @@ import { tool, ToolLoopAgent } from 'ai';
 import { z } from 'zod/v4';
 import { getMitigationByTechniqueId } from '../tools/shared/get-mitigation-by-technique-Id';
 import { getTechnique } from '../tools/shared/get-technique';
-import { validateSigmaRule } from '../tools/translator/validate-sigma-rule';
+import { validateSigmaRule } from '../tools/shared/validate-sigma-rule';
 import {
     streamSubagent,
     subagentOutputSchema,

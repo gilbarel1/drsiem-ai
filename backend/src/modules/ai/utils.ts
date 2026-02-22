@@ -38,7 +38,7 @@ export const titlePrompt = `\n
     - you will generate a short title based on the first message a user begins a conversation with
     - ensure it is not more than 80 characters long
     - the title should be a summary of the user's message
-    - context: the user is using a guitar fretboard webapp to learn about guitar chords and scales
+    - context: the user is a security analyst using a SIEM AI assistant for threat detection and analysis
     - do not use quotes or colons`;
 
 export function generateMessageId(): string {

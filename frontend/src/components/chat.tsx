@@ -1,18 +1,18 @@
 import {
-  Conversation,
-  ConversationContent,
-  ConversationScrollButton,
+    Conversation,
+    ConversationContent,
+    ConversationScrollButton,
 } from "@/components/ai-elements/conversation";
 import {
-  Message,
-  MessageContent,
-  MessageResponse,
+    Message,
+    MessageContent,
+    MessageResponse,
 } from "@/components/ai-elements/message";
 import ChatEmpty from "@/components/chat-empty";
 import {
-  InputGroup,
-  InputGroupButton,
-  InputGroupTextarea,
+    InputGroup,
+    InputGroupButton,
+    InputGroupTextarea,
 } from "@/components/ui/input-group";
 import { authClient } from "@/lib/auth";
 import { generateUUID } from "@/lib/utils";
@@ -21,8 +21,8 @@ import { ArrowUpIcon, SquareIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
-  DefaultChatTransport,
-  lastAssistantMessageIsCompleteWithToolCalls,
+    DefaultChatTransport,
+    lastAssistantMessageIsCompleteWithToolCalls,
 } from "ai";
 import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
 import type { MyUIMessage } from "../../../backend/src/siem-agent/types";
@@ -201,7 +201,7 @@ export default function Chat({
           <ConversationScrollButton />
         </Conversation>
       )}
-      <div className="w-full px-4 pb-3 flex justify-center">
+      <div className="w-full px-4 pb-3 flex flex-col items-center gap-1">
         <form onSubmit={handleSubmit} className="w-full max-w-5xl h-full">
           <InputGroup className="min-h-26 h-full">
             <InputGroupTextarea
@@ -229,6 +229,9 @@ export default function Chat({
             </InputGroupButton>
           </InputGroup>
         </form>
+        <p className="text-xs text-muted-foreground">
+          Dr. SIEM can make mistakes. Check important info.
+        </p>
       </div>
     </div>
   );

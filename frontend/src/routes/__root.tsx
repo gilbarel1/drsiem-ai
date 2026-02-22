@@ -1,14 +1,17 @@
-import { createRootRoute, Outlet } from "@tanstack/react-router";
+import { ThemeProvider } from "@/lib/theme";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createRootRoute, Outlet } from "@tanstack/react-router";
 
 const queryClient = new QueryClient();
 
 const RootLayout = () => (
-  <main className="flex flex-col h-screen">
-    <QueryClientProvider client={queryClient}>
-      <Outlet />
-    </QueryClientProvider>
-  </main>
+  <ThemeProvider>
+    <main className="flex flex-col h-screen">
+      <QueryClientProvider client={queryClient}>
+        <Outlet />
+      </QueryClientProvider>
+    </main>
+  </ThemeProvider>
 );
 
 export const Route = createRootRoute({ component: RootLayout });
