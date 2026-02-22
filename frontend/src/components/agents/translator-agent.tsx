@@ -1,19 +1,19 @@
-import type { AgentEvent } from "../../../../backend/src/siem-agent/utils/streamSubagent";
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { cn } from "@/lib/utils";
 import { CodeIcon, SpinnerIcon } from "@phosphor-icons/react";
+import {
+  AlertCircleIcon,
+  BrainIcon,
+  CheckCircle2Icon,
+} from "lucide-react";
 import { useState } from "react";
+import type { AgentEvent } from "../../../../backend/src/siem-agent/utils/streamSubagent";
 import {
   ChainOfThought,
   ChainOfThoughtContent,
   ChainOfThoughtHeader,
   ChainOfThoughtStep,
 } from "../ai-elements/chain-of-thoughts";
-import {
-  AlertCircleIcon,
-  CheckCircle2Icon,
-  BrainIcon,
-} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 
 interface TranslatorAgentProps {
   part: {
@@ -120,16 +120,98 @@ function renderToolContent(event: AgentEvent & { type: "tool" }) {
     );
   }
 
+  // Render parseSplunkRule tool
+  if (toolName === "parseSplunkRule") {
+    const input = event.input as { spl?: string };
+    const rawOutput = event.output as string | undefined;
+
+    let parsed: { ok?: boolean; search?: string; pipes?: string[]; ast?: unknown; errors?: string[] } | null = null;
+    if (rawOutput) {
+      try { parsed = JSON.parse(rawOutput); } catch { /* leave null */ }
+    }
+
+    return (
+      <div className="space-y-4 mt-2">
+        {/* Input - Splunk SPL */}
+        {input.spl && (
+          <div className="space-y-1.5">
+            <span className="text-muted-foreground text-xs font-medium">
+              Source Splunk SPL:
+            </span>
+            <ExpandableCode
+              code={input.spl}
+              className="bg-muted/50 rounded-md p-2 text-[10px] font-mono whitespace-pre-wrap overflow-x-auto border"
+            />
+          </div>
+        )}
+
+        {/* Output - Parsed AST */}
+        {parsed?.ok && (
+          <>
+            {parsed.search && (
+              <div className="space-y-1.5">
+                <span className="text-emerald-500 text-xs font-medium flex items-center gap-1">
+                  <CheckCircle2Icon className="h-3 w-3" />
+                  Parsed Search Expression:
+                </span>
+                <ExpandableCode
+                  code={parsed.search}
+                  className="bg-emerald-500/5 text-emerald-600 rounded-md p-2 text-[10px] font-mono whitespace-pre-wrap overflow-x-auto border border-emerald-500/20"
+                />
+              </div>
+            )}
+            {parsed.pipes && parsed.pipes.length > 0 && (
+              <div className="space-y-1.5">
+                <span className="text-muted-foreground text-xs font-medium">
+                  Pipe Commands ({parsed.pipes.length}):
+                </span>
+                <ExpandableCode
+                  code={parsed.pipes.join("\n| ")}
+                  className="bg-muted/50 rounded-md p-2 text-[10px] font-mono whitespace-pre-wrap overflow-x-auto border"
+                />
+              </div>
+            )}
+            {parsed.ast && (
+              <div className="space-y-1.5">
+                <span className="text-muted-foreground text-xs font-medium">
+                  Detection AST:
+                </span>
+                <ExpandableCode
+                  code={JSON.stringify(parsed.ast, null, 2)}
+                  className="bg-muted/50 rounded-md p-2 text-[10px] font-mono whitespace-pre-wrap overflow-x-auto border"
+                />
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Errors */}
+        {parsed?.errors && parsed.errors.length > 0 && (
+          <div className="space-y-1.5">
+            <span className="text-amber-500 text-xs font-medium flex items-center gap-1">
+              <AlertCircleIcon className="h-3 w-3" />
+              Parse errors:
+            </span>
+            <ExpandableCode
+              code={parsed.errors.join("\n")}
+              className="bg-amber-500/5 text-amber-600 rounded-md p-2 text-[10px] font-mono whitespace-pre-wrap overflow-x-auto border border-amber-500/20"
+            />
+          </div>
+        )}
+      </div>
+    );
+  }
+
   // Fallback for unknown tools
   return (
     <div className="text-xs space-y-1 opacity-70 mt-2">
       <div>
         Input: <span className="font-mono">{JSON.stringify(event.input)}</span>
       </div>
-      {event.output && (
+      {event.output !== undefined && (
         <div>
           Output:{" "}
-          <span className="font-mono">{JSON.stringify(event.output)}</span>
+          <span className="font-mono">{JSON.stringify(event.output as unknown)}</span>
         </div>
       )}
     </div>
@@ -236,6 +318,8 @@ export function TranslatorAgent({ part }: TranslatorAgentProps) {
                         label={
                           event.toolName === "translateSigmaToSplunk"
                             ? "Translating Sigma to Splunk"
+                            : event.toolName === "parseSplunkRule"
+                            ? "Parsing Splunk SPL to Sigma"
                             : "Unknown tool"
                         }
                         status={isToolActive ? "active" : "complete"}

@@ -1,11 +1,12 @@
 import { openrouter } from "@openrouter/ai-sdk-provider";
 import { ToolLoopAgent, tool } from "ai";
 import { z } from "zod/v4";
+import { parseSplunkRule } from "../tools/translator/splunk_parser";
+import { translateSigmaToSplunk } from "../tools/translator/translate-sigma-to-splunk";
 import {
     streamSubagent,
     subagentOutputSchema,
 } from "../utils/streamSubagent";
-import { translateSigmaToSplunk } from "../tools/translator/translate-sigma-to-splunk";
 
 export const translatorAgent = new ToolLoopAgent({
     model: openrouter("google/gemini-3-flash-preview"),
@@ -14,10 +15,13 @@ export const translatorAgent = new ToolLoopAgent({
     "(SIGMA, Splunk SPL, QRadar AQL). Analyze the input rule and convert it to the requested format. " +
     "Provide clear, syntactically correct translations with your explanations." +
     "\n\nWhen translating Sigma rules to Splunk SPL, use the translateSigmaToSplunk tool. " +
-    "If the tool returns an error, do not give up. Instead, acknowledge the error and provide the best possible " +
+    "When translating Splunk SPL rules to Sigma, use the parseSplunkRule tool to parse the SPL into a structured AST first, " +
+    "then construct the equivalent Sigma rule from the parsed structure. " +
+    "If any tool returns an error, do not give up. Instead, acknowledge the error and provide the best possible " +
     "translation using your internal knowledge of SIEM query languages.",
     tools: {
         translateSigmaToSplunk,
+        parseSplunkRule,
     },
 });
 
