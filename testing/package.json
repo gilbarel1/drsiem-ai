@@ -1,0 +1,16 @@
+{
+  "name": "drsiem-ai-test-harness",
+  "version": "1.0.0",
+  "description": "Standalone test harness for the DrSIEM-AI multi-agent system",
+  "private": true,
+  "scripts": {
+    "test": "bun run src/index.ts",
+    "test:ids": "bun run src/index.ts",
+    "test:verbose": "VERBOSE=true bun run src/index.ts",
+    "test:quiet": "VERBOSE=false bun run src/index.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "typescript": "^5.8.0"
+  }
+}
