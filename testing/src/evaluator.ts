@@ -11,12 +11,12 @@
  */
 
 import type {
-  CollectedResponse,
-  EvalResult,
-  TestCase,
-  TestEvaluations,
-  TestResult,
-  TestStatus,
+    CollectedResponse,
+    EvalResult,
+    TestCase,
+    TestEvaluations,
+    TestResult,
+    TestStatus,
 } from "./types";
 
 // ---------------------------------------------------------------------------

@@ -20,10 +20,10 @@ import { config } from "./config";
 import { evaluateResponse } from "./evaluator";
 import { loadTestCases } from "./parse-csv";
 import {
-  buildSummary,
-  printDetailedReport,
-  printSummary,
-  writeSummaryToFile,
+    buildSummary,
+    printDetailedReport,
+    printSummary,
+    writeSummaryToFile,
 } from "./reporter";
 import { runAllTestCases } from "./runner";
 import type { TestResult } from "./types";
