@@ -123,3 +123,49 @@ export async function streamAI({
   });
   return stream.pipeThrough(new JsonToSseTransformStream());
 }
+
+/**
+ * Ephemeral variant used by the test runner.
+ * Runs the full orchestrator pipeline but never touches the database –
+ * no chat record, no message records, no side-effects on the app.
+ */
+export async function streamAIEphemeral({
+  message,
+}: {
+  message: MyUIMessage;
+}) {
+  const uiMessages = [message];
+  let validatedMessages: MyUIMessage[];
+  try {
+    validatedMessages = await validateUIMessages<MyUIMessage>({
+      messages: uiMessages,
+      tools,
+    });
+  } catch (error) {
+    if (error instanceof TypeValidationError) {
+      throw status(400, "Invalid message payload");
+    }
+    throw error;
+  }
+
+  const validatedUserMessage = validatedMessages.at(-1);
+  if (!validatedUserMessage) {
+    throw status(400, "Invalid message");
+  }
+
+  const stream = createUIMessageStream({
+    execute: async ({ writer: dataStream }) => {
+      const result = await orchestrator.stream({
+        messages: await convertToModelMessages(validatedMessages),
+      });
+      dataStream.merge(result.toUIMessageStream({ sendReasoning: true }));
+      result.consumeStream();
+    },
+    generateId: generateMessageId,
+    originalMessages: validatedMessages,
+    onFinish: async () => {
+      // Ephemeral – nothing is persisted
+    },
+  });
+  return stream.pipeThrough(new JsonToSseTransformStream());
+}

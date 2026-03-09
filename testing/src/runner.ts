@@ -203,12 +203,10 @@ export async function runTestCase(
   prompt: string,
   config: RunnerConfig
 ): Promise<CollectedResponse> {
-  const chatId = crypto.randomUUID();
   const messageId = crypto.randomUUID();
   const timeoutMs = config.timeoutMs ?? 120_000;
 
   const body = JSON.stringify({
-    id: chatId,
     message: {
       id: messageId,
       role: "user",
@@ -221,7 +219,7 @@ export async function runTestCase(
   const startTime = Date.now();
 
   try {
-    const response = await fetch(`${config.backendUrl}/chat`, {
+    const response = await fetch(`${config.backendUrl}/chat/ephemeral`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

@@ -7,7 +7,7 @@ import {
   listChatsByUserId,
   saveChat,
 } from "./service";
-import { streamAI } from "./stream-text";
+import { streamAI, streamAIEphemeral } from "./stream-text";
 import type { MyUIMessage } from "../../siem-agent/types";
 
 const ai = new Elysia()
@@ -56,6 +56,16 @@ const ai = new Elysia()
     ({ user, body }) => {
       const { message, id } = body as { message: MyUIMessage; id: string };
       return streamAI({ id, message, userId: user.id });
+    },
+    {
+      auth: true,
+    }
+  )
+  .post(
+    "/chat/ephemeral",
+    ({ user, body }) => {
+      const { message } = body as { message: MyUIMessage };
+      return streamAIEphemeral({ message });
     },
     {
       auth: true,
