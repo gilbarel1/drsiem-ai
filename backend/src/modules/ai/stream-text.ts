@@ -1,25 +1,25 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import {
-    convertToModelMessages,
-    createUIMessageStream,
-    JsonToSseTransformStream,
-    TypeValidationError,
-    validateUIMessages
+  convertToModelMessages,
+  createUIMessageStream,
+  JsonToSseTransformStream,
+  TypeValidationError,
+  validateUIMessages
 } from "ai";
 import { status } from "elysia";
 import { orchestrator } from "../../siem-agent/agents/orchestrator";
 import { tools, type MyUIMessage } from "../../siem-agent/types";
 import { AIModel } from "./model";
 import {
-    getChatById,
-    getMessagesByChatId,
-    saveChat,
-    saveMessage,
+  getChatById,
+  getMessagesByChatId,
+  saveChat,
+  saveMessage,
 } from "./service";
 import {
-    convertToUIMessages,
-    generateMessageId,
-    generateTitleFromUserMessage,
+  convertToUIMessages,
+  generateMessageId,
+  generateTitleFromUserMessage,
 } from "./utils";
 
 const openrouter = createOpenRouter({

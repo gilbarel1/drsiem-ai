@@ -1,5 +1,6 @@
 import { Elysia, t } from "elysia";
 import { betterAuthMiddleware } from "../../lib/auth";
+import type { MyUIMessage } from "../../siem-agent/types";
 import { AIModel } from "./model";
 import {
   deleteChatById,
@@ -8,7 +9,6 @@ import {
   saveChat,
 } from "./service";
 import { streamAI, streamAIEphemeral } from "./stream-text";
-import type { MyUIMessage } from "../../siem-agent/types";
 
 const ai = new Elysia()
   .use(betterAuthMiddleware)
