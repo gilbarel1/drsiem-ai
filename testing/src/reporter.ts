@@ -75,12 +75,12 @@ function formatMs(ms: number): string {
 function printEval(label: string, ev: EvalResult, indent = "    "): void {
   const icon = evalIcon(ev);
   console.log(`${indent}${icon} ${label}: ${ev.reason}`);
-  if (!ev.passed && ev.expected && ev.expected.length > 0) {
+  if (ev.expected && ev.expected.length > 0) {
     console.log(
       `${indent}  ${c.dim}Expected: ${ev.expected.join(", ")}${c.reset}`
     );
   }
-  if (!ev.passed && ev.actual && ev.actual.length > 0) {
+  if (ev.actual && ev.actual.length > 0) {
     console.log(
       `${indent}  ${c.dim}Actual  : ${ev.actual.join(", ")}${c.reset}`
     );
