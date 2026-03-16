@@ -248,7 +248,7 @@ export function RuleGenAgent({ part }: RuleGenAgentProps) {
                     );
                   } else {
                     // Tool event
-                    const isToolActive = event.status === "pending";
+                    const isToolActive = event.status === "pending" && isStreaming;
                     return (
                       <ChainOfThoughtStep
                         key={idx}
