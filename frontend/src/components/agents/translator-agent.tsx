@@ -120,6 +120,59 @@ function renderToolContent(event: AgentEvent & { type: "tool" }) {
     );
   }
 
+  if(toolName === "translateSigmaToQradar") {
+    const input = event.input as { rule?: string };
+    const output = event.output as
+      | { qradar?: string; error?: string }
+      | undefined;
+
+    return (
+      <div className="space-y-4 mt-2">
+        {/* Input - Sigma Rule */}
+        {input.rule && (
+          <div className="space-y-1.5">
+            <span className="text-muted-foreground text-xs font-medium">
+              Source Sigma Rule:
+            </span>
+            <ExpandableCode
+              code={input.rule}
+              className="bg-muted/50 rounded-md p-2 text-[10px] font-mono whitespace-pre-wrap overflow-x-auto border"
+            />
+          </div>
+        )}
+
+        {/* Output - QRadar DLP */}
+        {output?.qradar && (
+          <div className="space-y-1.5">
+            <span className="text-emerald-500 text-xs font-medium flex items-center gap-1">
+              <CheckCircle2Icon className="h-3 w-3" />
+              Translated QRadar DLP:
+            </span>
+            <ExpandableCode
+              code={output.qradar}
+              className="bg-emerald-500/5 text-emerald-600 rounded-md p-2 text-[10px] font-mono whitespace-pre-wrap overflow-x-auto border border-emerald-500/20"
+            />
+          </div>
+        )}
+
+        {/* Error - Translation Failed */}
+        {output?.error && (
+          <div className="space-y-1.5">
+            <span className="text-amber-500 text-xs font-medium flex items-center gap-1">
+              <AlertCircleIcon className="h-3 w-3" />
+              Translation tool failed, falling back to LLM knowledge:
+            </span>
+            <ExpandableCode
+              code={output.error}
+              className="bg-amber-500/5 text-amber-600 rounded-md p-2 text-[10px] font-mono whitespace-pre-wrap overflow-x-auto border border-amber-500/20"
+            />
+          </div>
+        )}
+      </div>
+    );
+  }
+
+
   // Render parseSplunkRule tool
   if (toolName === "parseSplunkRule") {
     const input = event.input as { spl?: string };
@@ -320,6 +373,8 @@ export function TranslatorAgent({ part }: TranslatorAgentProps) {
                             ? "Translating Sigma to Splunk"
                             : event.toolName === "parseSplunkRule"
                             ? "Parsing Splunk SPL to Sigma"
+                            : event.toolName === "translateSigmaToQRadar"
+                            ? "Translating Sigma to QRadar"
                             : "Unknown tool"
                         }
                         status={isToolActive ? "active" : "complete"}
