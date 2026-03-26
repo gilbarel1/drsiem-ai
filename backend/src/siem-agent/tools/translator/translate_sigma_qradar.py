@@ -1,7 +1,10 @@
 import sys
+import warnings
 from sigma.backends.QRadarAQL import QRadarAQLBackend
 from sigma.collection import SigmaCollection
-from sigma.pipelines.QRadarAQL import QRadarAQL_fields_pipeline
+from sigma.pipelines.QRadarAQL.QRadarAQL import QRadarAQL_payload_pipeline
+
+warnings.filterwarnings("ignore")
 
 
 def main() -> None:
@@ -10,7 +13,7 @@ def main() -> None:
         if not rule.strip():
             return
 
-        backend = QRadarAQLBackend(QRadarAQL_fields_pipeline())
+        backend = QRadarAQLBackend(QRadarAQL_payload_pipeline())
         rules = SigmaCollection.from_yaml(rule)
         result = backend.convert(rules)
 

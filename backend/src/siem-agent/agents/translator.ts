@@ -15,11 +15,11 @@ export const translatorAgent = new ToolLoopAgent({
     "You are a SIEM rule translator agent. You translate detection rules between different formats " +
     "(SIGMA, Splunk SPL, QRadar AQL). Analyze the input rule and convert it to the requested format. " +
     "Provide clear, syntactically correct translations with your explanations." +
-    "\n\nWhen translating Sigma rules to Splunk SPL, use the translateSigmaToSplunk tool. " +
-    "When translating Sigma rules to QRadar AQL, use the translateSigmaToQRadar tool. " +
-    "When translating Splunk SPL rules to Sigma, use the parseSplunkRule tool to parse the SPL into a structured AST first, " +
-    "then construct the equivalent Sigma rule from the parsed structure. " +
-    "If any tool returns an error, do not give up. Instead, acknowledge the error and provide the best possible " +
+    "\n\nUse ONLY the tool that matches the requested target format — never call more than one translation tool per request:" +
+    "\n- Sigma → Splunk SPL: use translateSigmaToSplunk" +
+    "\n- Sigma → QRadar AQL: use translateSigmaToQRadar" +
+    "\n- Splunk SPL → Sigma: use parseSplunkRule to parse the SPL into a structured AST, then construct the Sigma rule from it." +
+    "\n\nIf any tool returns an error, do not give up. Instead, acknowledge the error and provide the best possible " +
     "translation using your internal knowledge of SIEM query languages.",
     tools: {
         translateSigmaToSplunk,
@@ -29,14 +29,16 @@ export const translatorAgent = new ToolLoopAgent({
 });
 
 export const translatorAgentTool = tool({
-    description: "A subagent that can translate SIEM detection rules",
+    description: "A subagent that can translate SIEM detection rules between formats (Sigma, Splunk SPL, QRadar AQL).",
     inputSchema: z.object({
-        prompt: z.string().describe("Always pass the whole rule as is to the subagent."),
+        rule: z.string().describe("The full rule text to translate, passed as-is."),
+        targetFormat: z.enum(["splunk", "qradar", "sigma"]).describe("The target format to translate the rule into."),
     }),
     outputSchema: subagentOutputSchema,
     execute: async function* (input) {
         console.log("Translator tool input:", input);
-        yield* streamSubagent(translatorAgent, input.prompt);
+        const prompt = `Translate the following rule to ${input.targetFormat}:\n\n${input.rule}`;
+        yield* streamSubagent(translatorAgent, prompt);
     },
 });
 
