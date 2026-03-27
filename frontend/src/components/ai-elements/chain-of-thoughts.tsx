@@ -12,7 +12,7 @@ import {
   DotIcon,
 } from "lucide-react";
 import type { ComponentProps, ReactNode, ComponentType } from "react";
-import { createContext, memo, useContext, useMemo } from "react";
+import { createContext, memo, useContext, useMemo, useState } from "react";
 import { Streamdown } from "streamdown";
 import { RobotIcon } from "@phosphor-icons/react";
 
@@ -112,6 +112,7 @@ export type ChainOfThoughtStepProps = ComponentProps<"div"> & {
   label: ReactNode;
   description?: ReactNode;
   status?: "complete" | "active" | "pending";
+  collapsible?: boolean;
 };
 
 export const ChainOfThoughtStep = memo(
@@ -121,9 +122,12 @@ export const ChainOfThoughtStep = memo(
     label,
     description,
     status = "complete",
+    collapsible = false,
     children,
     ...props
   }: ChainOfThoughtStepProps) => {
+    const [detailsOpen, setDetailsOpen] = useState(false);
+
     const statusStyles = {
       complete: "text-muted-foreground",
       active: "text-foreground",
@@ -145,11 +149,27 @@ export const ChainOfThoughtStep = memo(
           <div className="-mx-px absolute top-7 bottom-0 left-1/2 w-px bg-border" />
         </div>
         <div className="flex-1 space-y-2 overflow-hidden">
-          <div>{label}</div>
+          <div className="flex items-center gap-2">
+            <span className="flex-1">{label}</span>
+            {collapsible && children && (
+              <button
+                onClick={() => setDetailsOpen((v) => !v)}
+                className="text-[10px] text-muted-foreground hover:text-foreground flex items-center gap-0.5 underline underline-offset-2 transition-colors font-sans shrink-0"
+              >
+                {detailsOpen ? "hide" : "details"}
+                <ChevronDownIcon
+                  className={cn(
+                    "size-3 transition-transform",
+                    detailsOpen ? "rotate-180" : "rotate-0"
+                  )}
+                />
+              </button>
+            )}
+          </div>
           {description && (
             <div className="text-muted-foreground text-xs">{description}</div>
           )}
-          {children}
+          {collapsible ? detailsOpen && children : children}
         </div>
       </div>
     );

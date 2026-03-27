@@ -378,6 +378,7 @@ export function TranslatorAgent({ part }: TranslatorAgentProps) {
                             : "Unknown tool"
                         }
                         status={isToolActive ? "active" : "complete"}
+                        collapsible
                       >
                         {renderToolContent(event)}
                       </ChainOfThoughtStep>

@@ -271,6 +271,7 @@ export function RuleGenAgent({ part }: RuleGenAgentProps) {
                             : "Using unknown tool"
                         }
                         status={isToolActive ? "active" : "complete"}
+                        collapsible
                       >
                         {renderToolContent(event)}
                       </ChainOfThoughtStep>
