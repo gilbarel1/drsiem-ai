@@ -6,7 +6,6 @@ const app = new Elysia()
   .use(betterAuthMiddleware)
   .get("/", () => "Hello")
   .use(ai)
-  .listen(3002);
 
 export type App = typeof app;
 
