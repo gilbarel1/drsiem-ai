@@ -4,8 +4,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "bun run src/index.ts --watch",
-    "build": "bun run src/index.ts"
+    "dev": "bun run src/index.ts --watch"
   },
   "devDependencies": {
     "@types/bun": "latest",
