@@ -6,30 +6,8 @@ const scriptPath = fileURLToPath(
     new URL("./validate_sigma.py", import.meta.url)
 );
 
-async function resolvePython(): Promise<string> {
-    const override = process.env.PYSIGMA_PYTHON;
-    if (override) return override;
-
-    for (const candidate of ["python3", "python"]) {
-        try {
-            const probe = Bun.spawn([candidate, "--version"], {
-                stdout: "pipe",
-                stderr: "pipe",
-            });
-            const code = await probe.exited;
-            if (code === 0) return candidate;
-        } catch {
-            // executable not found, try next candidate
-        }
-    }
-    throw new Error(
-        "No Python interpreter found. Set PYSIGMA_PYTHON in your .env or add Python to your PATH."
-    );
-}
-
 async function runValidation(rule: string): Promise<string> {
-    const python = await resolvePython();
-    const proc = Bun.spawn([python, scriptPath], {
+    const proc = Bun.spawn(["python", scriptPath], {
         stdin: "pipe",
         stdout: "pipe",
         stderr: "pipe",
