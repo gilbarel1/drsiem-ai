@@ -2,16 +2,13 @@ FROM oven/bun:latest AS build
 
 WORKDIR /app
 
-COPY package.json bun.lock ./
-COPY backend/package.json ./backend/package.json
-COPY frontend/package.json ./frontend/package.json
-RUN bun install --frozen-lockfile
-
-COPY backend ./backend
+COPY package.json ./
+RUN bun install
 
 ENV NODE_ENV=production
 
-WORKDIR /app/backend
+COPY index.ts ./
+COPY src ./src
 
 RUN bun build \
 	--compile \
@@ -30,12 +27,13 @@ RUN apt-get update \
 
 ENV PATH="/opt/venv/bin:${PATH}"
 
-COPY backend/pysigma ./pysigma
+COPY pysigma ./pysigma
 RUN python3 -m venv /opt/venv \
 	&& pip install --no-cache-dir -r /app/pysigma/requirements.txt
 
-COPY --from=build /app/backend/server ./server
-COPY --from=build /app/backend/src/siem-agent/tools/shared/validate_sigma.py ./src/siem-agent/tools/shared/validate_sigma.py
+COPY --from=build /app/server ./server
+COPY --from=build /app/src/siem-agent/tools/shared/validate_sigma.py ./src/siem-agent/tools/shared/validate_sigma.py
+COPY --from=build /app/src/siem-agent/tools/translator/translate_sigma.py ./src/siem-agent/tools/translator/translate_sigma.py
 
 ENV NODE_ENV=production
 
