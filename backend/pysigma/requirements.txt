@@ -1,6 +1,6 @@
 # Core pySigma packages required by the backend tools
 pySigma==1.1.1
-pysigma-backend-splunk==1.1.0
+pysigma-backend-splunk==2.1.0
 pysigma-pipeline-sysmon==2.0.0
 PyYAML==6.0.3
 
