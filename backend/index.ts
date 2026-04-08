@@ -5,7 +5,6 @@ import ai from "./src/modules/ai";
 
 const app = new Elysia()
   .use(betterAuthMiddleware)
-  .get("/", () => "Hello")
   .get("/health", () => "OK")
   .use(ai)
   .listen(process.env.PORT ?? 3002);
