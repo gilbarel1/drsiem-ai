@@ -7,13 +7,11 @@ import {
 } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
 import {
-  BrainIcon,
   ChevronDownIcon,
   DotIcon,
 } from "lucide-react";
 import type { ComponentProps, ReactNode, ComponentType } from "react";
 import { createContext, memo, useContext, useMemo } from "react";
-import { Streamdown } from "streamdown";
 import { RobotIcon } from "@phosphor-icons/react";
 
 type ChainOfThoughtContextValue = {

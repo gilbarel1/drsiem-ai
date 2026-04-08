@@ -63,12 +63,9 @@ const ai = new Elysia()
   )
   .post(
     "/chat/ephemeral",
-    ({ user, body }) => {
+    ({ body }) => {
       const { message } = body as { message: MyUIMessage };
       return streamAIEphemeral({ message });
-    },
-    {
-      auth: true,
     }
   );
 export default ai;

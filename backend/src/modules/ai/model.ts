@@ -1,4 +1,3 @@
-import type { UIMessage, InferUITools } from "ai";
 import { createInsertSchema, createSelectSchema } from "drizzle-typebox";
 import { t } from "elysia";
 import { chatTable, messageTable } from "../../lib/schema";

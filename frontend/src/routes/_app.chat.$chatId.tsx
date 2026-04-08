@@ -4,7 +4,7 @@ import { authClient } from "@/lib/auth";
 import { eden } from "@/lib/eden";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import type { MyUIMessage } from "../../../backend/src/modules/ai/model";
+import type { MyUIMessage } from "../../../backend/src/siem-agent/types";
 
 export const Route = createFileRoute("/_app/chat/$chatId")({
   component: RouteComponent,
@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_app/chat/$chatId")({
 function RouteComponent() {
   const { chatId } = Route.useParams();
   const { data: session, isPending: isSessionPending } = authClient.useSession();
-  const { data, error, isFetching } = useQuery({
+  const { data, error } = useQuery({
     retry: 1,
     queryKey: ["chat", chatId, "messages"],
     queryFn: async () => {
