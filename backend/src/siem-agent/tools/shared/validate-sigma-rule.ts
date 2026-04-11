@@ -5,9 +5,10 @@ import { z } from "zod/v4";
 const scriptPath = fileURLToPath(
     new URL("./validate_sigma.py", import.meta.url)
 );
+const pythonPath = process.env.PYTHON_PATH?.trim() || "python";
 
 async function runValidation(rule: string): Promise<string> {
-    const proc = Bun.spawn(["python", scriptPath], {
+    const proc = Bun.spawn([pythonPath, scriptPath], {
         stdin: "pipe",
         stdout: "pipe",
         stderr: "pipe",
