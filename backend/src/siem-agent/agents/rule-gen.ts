@@ -56,6 +56,13 @@ export const ruleGenAgent = new ToolLoopAgent({
     "\n\n── AGGREGATION RULES (counting/threshold detection) ────────" +
     "\nFor rules requiring counting or thresholds, use SIGMA CORRELATIONS." +
     "\nA correlation is TWO YAML documents in the same file, separated by '---'." +
+    "\nThe base detection rule and the correlation rule MUST NOT be merged into one YAML document." +
+    "\nThe correlation document MUST contain 'correlation.rules' as a YAML list that references the base rule by its exact 'name' or 'id'." +
+    "\n⛔ INVALID — DO NOT OMIT: correlation.rules" +
+    "\n⛔ INVALID — DO NOT USE: rules: failed_windows_logon" +
+    "\n✅ VALID:" +
+    "\n    rules:" +
+    "\n      - failed_windows_logon" +
     "\n" +
     "\nDOCUMENT 1 — base detection rule (MUST include a 'name:' field):" +
     "\n" +
@@ -81,7 +88,8 @@ export const ruleGenAgent = new ToolLoopAgent({
     "\n  description: Detects brute force by counting failed logons per user" +
     "\n  correlation:" +
     "\n    type: event_count" +
-    "\n    rules: failed_windows_logon" +
+    "\n    rules:" +
+    "\n      - failed_windows_logon" +
     "\n    group-by:" +
     "\n      - TargetUserName" +
     "\n    timespan: 5m" +
@@ -96,9 +104,30 @@ export const ruleGenAgent = new ToolLoopAgent({
     "\n  value_count  — count distinct values of a field (e.g., unique source IPs)" +
     "\n    condition: { field: <fieldname>, gte: N }" +
     "\n    Example (DDoS — count unique src_ip per dst_ip):" +
+    "\n      title: Potential DDoS Base Event" +
+    "\n      name: network_connection_base" +
+    "\n      id: <uuid4>" +
+    "\n      status: experimental" +
+    "\n      description: Detects network connections to internal destination ranges" +
+    "\n      logsource:" +
+    "\n        category: network_connection" +
+    "\n      detection:" +
+    "\n        selection:" +
+    "\n          dst_ip|cidr:" +
+    "\n            - '10.0.0.0/8'" +
+    "\n            - '172.16.0.0/12'" +
+    "\n            - '192.168.0.0/16'" +
+    "\n        condition: selection" +
+    "\n      ---" +
+    "\n      title: Potential DDoS Attack via High Source Count" +
+    "\n      name: potential_ddos_high_source_count" +
+    "\n      id: <uuid4>" +
+    "\n      status: experimental" +
+    "\n      description: Detects a high number of unique source IPs per destination within one minute" +
     "\n      correlation:" +
     "\n        type: value_count" +
-    "\n        rules: network_connection_base" +
+    "\n        rules:" +
+    "\n          - network_connection_base" +
     "\n        group-by:" +
     "\n          - dst_ip" +
     "\n        timespan: 1m" +
@@ -129,6 +158,7 @@ export const ruleGenAgent = new ToolLoopAgent({
     "\n3. Draft the Sigma rule (simple or correlation format as appropriate)." +
     "\n4. Use 'validateSigmaRule' to validate the rule." +
     "\n   - If validation fails, read the error carefully, fix the issue, and validate again." +
+    "\n   - If the rule uses 'correlation:', validation input MUST include both YAML documents separated by '---'." +
     "\n   - Repeat until the tool returns valid: true." +
     "\n5. NEVER return a rule that has not passed validation." +
 
