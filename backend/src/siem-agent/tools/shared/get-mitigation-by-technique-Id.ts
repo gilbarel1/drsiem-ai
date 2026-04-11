@@ -1,9 +1,5 @@
 import { tool } from "ai";
-import {
-  ContentOriginRegistration,
-  loadDataModel,
-  registerContentOrigin,
-} from "@mitre-attack/attack-data-model";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 
@@ -13,40 +9,112 @@ interface Mitigation {
   description: string;
 }
 
-let dataModelUuid: string | null = null;
+interface ExternalReference {
+  source_name?: string;
+  external_id?: string;
+}
 
-async function initializeDataModel(): Promise<string> {
-  if (dataModelUuid) {
-    return dataModelUuid;
-  }
+interface AttackObject {
+  id?: string;
+  type?: string;
+  name?: string;
+  description?: string;
+  revoked?: boolean;
+  x_mitre_deprecated?: boolean;
+  external_references?: ExternalReference[];
+  relationship_type?: string;
+  source_ref?: string;
+  target_ref?: string;
+}
 
-  const filePath = path.resolve(
-    import.meta.dirname,
-    "../../enterprise-attack.json"
+interface AttackBundle {
+  objects?: AttackObject[];
+}
+
+interface MitigationIndex {
+  mitigationIdsByTechniqueId: Map<string, string[]>;
+  mitigationsById: Map<string, Mitigation>;
+}
+
+let mitigationIndexPromise: Promise<MitigationIndex> | null = null;
+
+function getMitreAttackExternalId(
+  externalReferences: ExternalReference[] | undefined
+): string | null {
+  return (
+    externalReferences?.find((ref) => ref.source_name === "mitre-attack")
+      ?.external_id ?? null
   );
+}
 
-  const dataSource = new ContentOriginRegistration({
-    source: "file",
-    path: filePath,
-    parsingMode: "relaxed",
-  });
-  // Temporarily suppress console output during data loading
-  // The library logs validation warnings and status messages that we want to ignore
-  const originalWarn = console.warn;
-  const originalLog = console.log;
-  console.warn = () => {};
-  console.log = () => {};
-  try {
-    dataModelUuid = await registerContentOrigin(dataSource);
-  } catch (error) {
-    console.error("Error initializing data model:", error);
-    throw error;
-  } finally {
-    console.log("dataSource");
-    console.warn = originalWarn;
-    console.log = originalLog;
+async function loadMitigationIndex(): Promise<MitigationIndex> {
+  if (mitigationIndexPromise) {
+    return mitigationIndexPromise;
   }
-  return dataModelUuid;
+
+  mitigationIndexPromise = (async () => {
+    const filePath = path.resolve(
+      import.meta.dirname,
+      "../../enterprise-attack.json"
+    );
+    const fileContents = await readFile(filePath, "utf-8");
+    const bundle = JSON.parse(fileContents) as AttackBundle;
+    const objects = bundle.objects ?? [];
+
+    const techniqueStixIdByExternalId = new Map<string, string>();
+    const mitigationIdsByTechniqueStixId = new Map<string, string[]>();
+    const mitigationsById = new Map<string, Mitigation>();
+
+    for (const object of objects) {
+      if (object.revoked || object.x_mitre_deprecated) {
+        continue;
+      }
+
+      if (object.type === "attack-pattern" && object.id) {
+        const externalId = getMitreAttackExternalId(object.external_references);
+
+        if (externalId) {
+          techniqueStixIdByExternalId.set(externalId.toUpperCase(), object.id);
+        }
+      }
+
+      if (object.type === "course-of-action" && object.id) {
+        mitigationsById.set(object.id, {
+          id: getMitreAttackExternalId(object.external_references) ?? "Unknown",
+          name: object.name ?? "Unknown",
+          description: object.description ?? "",
+        });
+      }
+
+      if (
+        object.type === "relationship" &&
+        object.relationship_type === "mitigates" &&
+        object.source_ref &&
+        object.target_ref
+      ) {
+        const mitigationIds =
+          mitigationIdsByTechniqueStixId.get(object.target_ref) ?? [];
+        mitigationIds.push(object.source_ref);
+        mitigationIdsByTechniqueStixId.set(object.target_ref, mitigationIds);
+      }
+    }
+
+    const mitigationIdsByTechniqueId = new Map<string, string[]>();
+
+    for (const [externalId, techniqueStixId] of techniqueStixIdByExternalId) {
+      mitigationIdsByTechniqueId.set(
+        externalId,
+        mitigationIdsByTechniqueStixId.get(techniqueStixId) ?? []
+      );
+    }
+
+    return {
+      mitigationIdsByTechniqueId,
+      mitigationsById,
+    };
+  })();
+
+  return mitigationIndexPromise;
 }
 
 const getMitigationsByTechniqueId = async (input: {
@@ -55,31 +123,20 @@ const getMitigationsByTechniqueId = async (input: {
   const { techniqueId } = input;
   const normalizedId = techniqueId.toUpperCase();
 
-  const uuid = await initializeDataModel();
-  const model = loadDataModel(uuid);
+  const index = await loadMitigationIndex();
+  const mitigationIds = index.mitigationIdsByTechniqueId.get(normalizedId);
 
-  const technique = model.techniques.find((t) =>
-    t.external_references.some(
-      (ref) =>
-        ref.source_name === "mitre-attack" && ref.external_id === normalizedId
-    )
-  );
-
-  if (!technique) {
+  if (!mitigationIds) {
     return {
       error: `Technique with ID ${normalizedId} not found in MITRE ATT&CK database`,
     };
   }
 
-  const mitigations = technique.getMitigations().map((mitigation) => ({
-    id:
-      mitigation.external_references.find(
-        (ref) => ref.source_name === "mitre-attack"
-      )?.external_id ?? "Unknown",
-    name: mitigation.name,
-    description: mitigation.description,
-  }));
-  console.log("mitigations")
+  const mitigations = mitigationIds
+    .map((mitigationId) => index.mitigationsById.get(mitigationId))
+    .filter((mitigation): mitigation is Mitigation => mitigation !== undefined);
+
+  console.log("getMitigationByTechniqueId successful");
   return mitigations;
 };
 
