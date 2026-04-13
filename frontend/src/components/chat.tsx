@@ -61,7 +61,6 @@ export default function Chat({
         };
       },
     }),
-    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
     onFinish: async ({ finishReason, isAbort, isDisconnect, isError }) => {
       console.log("[useChat onFinish] finishReason:", finishReason);
       if (
