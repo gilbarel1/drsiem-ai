@@ -22,7 +22,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
     DefaultChatTransport,
-    lastAssistantMessageIsCompleteWithToolCalls,
 } from "ai";
 import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
 import type { MyUIMessage } from "../../../backend/src/siem-agent/types";
