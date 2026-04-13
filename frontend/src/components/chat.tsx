@@ -22,7 +22,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
     DefaultChatTransport,
-    lastAssistantMessageIsCompleteWithToolCalls,
 } from "ai";
 import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
 import type { MyUIMessage } from "../../../backend/src/siem-agent/types";
@@ -61,8 +60,16 @@ export default function Chat({
         };
       },
     }),
-    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
-    onFinish: async () => {
+    onFinish: async ({ finishReason, isAbort, isDisconnect, isError }) => {
+      console.log("[useChat onFinish] finishReason:", finishReason);
+      if (
+        finishReason !== "stop" ||
+        isAbort ||
+        isDisconnect ||
+        isError
+      ) {
+        return;
+      }
       await queryClient.invalidateQueries({ queryKey: ["chats"] });
       await queryClient.invalidateQueries({
         queryKey: ["chat", chatIdRef.current, "messages"],
