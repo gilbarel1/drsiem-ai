@@ -85,6 +85,11 @@ function printEval(label: string, ev: EvalResult, indent = "    "): void {
       `${indent}  ${c.dim}Actual  : ${ev.actual.join(", ")}${c.reset}`
     );
   }
+  if (ev.metrics) {
+    for (const [key, value] of Object.entries(ev.metrics)) {
+      console.log(`${indent}  ${c.dim}${key.padEnd(7)}: ${value}${c.reset}`);
+    }
+  }
 }
 
 export function printDetailedReport(results: TestResult[]): void {
@@ -166,6 +171,28 @@ export function printSummary(summary: TestSummary): void {
   console.log(`    SPL rule validaton    : ${checkStats("validSplunkRuleReturned")}`);
   console.log(`    MITRE identification  : ${checkStats("correctTechniquesIdentified")}`);
   console.log(`    Agents invoked        : ${checkStats("correctAgentsInvoked")}`);
+
+  // Aggregate MITRE hit rate / false-positive rate across all test cases
+  let tp = 0;
+  let expectedTotal = 0;
+  let fp = 0;
+  let actualTotal = 0;
+  for (const r of summary.results) {
+    const expected = (r.testCase.techniques ?? []).map((t) => t.toUpperCase());
+    const expectedSet = new Set(expected);
+    const actual = r.evaluations.correctTechniquesIdentified.actual ?? [];
+    expectedTotal += expected.length;
+    actualTotal += actual.length;
+    for (const t of expected) if (actual.includes(t)) tp++;
+    for (const t of actual) if (!expectedSet.has(t)) fp++;
+  }
+  const hitRate = expectedTotal > 0 ? ((tp / expectedTotal) * 100).toFixed(1) : "N/A";
+  const fpRate = actualTotal > 0 ? ((fp / actualTotal) * 100).toFixed(1) : "N/A";
+
+  console.log();
+  console.log("  MITRE aggregate:");
+  console.log(`    Hit rate              : ${hitRate}% (${tp}/${expectedTotal})`);
+  console.log(`    False-positive rate   : ${fpRate}% (${fp}/${actualTotal})`);
   console.log();
 }
 

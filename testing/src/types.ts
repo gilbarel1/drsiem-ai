@@ -58,6 +58,8 @@ export interface EvalResult {
   reason: string;
   expected?: string[];
   actual?: string[];
+  /** Optional named metrics (e.g. hit rate, false-positive rate) displayed in the report */
+  metrics?: Record<string, string>;
 }
 
 export interface TestEvaluations {
