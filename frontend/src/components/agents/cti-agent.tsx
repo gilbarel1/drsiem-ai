@@ -95,7 +95,7 @@ export function CTIAgent({ part }: CTIAgentProps) {
                 </div>
               </ChainOfThoughtHeader>
               <ChainOfThoughtContent className="px-4 py-3 space-y-4">
-                {events.map((event, idx) => {
+                {events.map((_event, idx) => {
                   const isLast = idx === events.length - 1;
                   const isActive = isStreaming && isLast;
 

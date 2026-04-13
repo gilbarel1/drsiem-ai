@@ -21,7 +21,7 @@ function RouteComponent() {
     try {
       await authClient.signIn.social({
         provider: "google",
-        callbackURL: `${import.meta.env.VITE_FRONTEND_URL}/`,
+        callbackURL: import.meta.env.VITE_FRONTEND_URL!,
       });
     } catch (error) {
       console.error(error);

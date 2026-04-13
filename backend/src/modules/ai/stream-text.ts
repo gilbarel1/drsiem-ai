@@ -1,4 +1,4 @@
-import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+
 import {
   convertToModelMessages,
   createUIMessageStream,
@@ -21,10 +21,6 @@ import {
   generateMessageId,
   generateTitleFromUserMessage,
 } from "./utils";
-
-const openrouter = createOpenRouter({
-  apiKey: process.env.OPENROUTER_API_KEY!,
-});
 
 export async function streamAI({
   id,

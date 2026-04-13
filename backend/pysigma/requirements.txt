@@ -1,9 +1,10 @@
 # Core pySigma packages required by the backend tools
 pySigma==1.1.1
-pysigma-backend-splunk==1.1.0
+pysigma-backend-splunk==2.1.0
 pysigma-pipeline-sysmon==2.0.0
 PyYAML==6.0.3
 
 # To recreate the venv:
-#   python -m venv backend/pysigma/venv
-#   backend/pysigma/venv/Scripts/pip install -r backend/pysigma/requirements.txt
+#   cd backend
+#   uv venv pysigma/venv
+#   uv pip install --python pysigma/venv/bin/python -r pysigma/requirements.txt

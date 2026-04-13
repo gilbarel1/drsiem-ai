@@ -4,6 +4,7 @@ import {
   AlertCircleIcon,
   BrainIcon,
   CheckCircle2Icon,
+  ShieldCheckIcon,
 } from "lucide-react";
 import type { AgentEvent } from "../../../../backend/src/siem-agent/utils/streamSubagent";
 import {
@@ -28,6 +29,10 @@ interface RuleGenAgentProps {
 
 function renderToolContent(event: AgentEvent & { type: "tool" }) {
   const toolName = event.toolName;
+
+  if (toolName === "validateSigmaRule") {
+    return null;
+  }
 
   // Render getTechnique tool
   if (toolName === "getTechnique") {
@@ -252,15 +257,25 @@ export function RuleGenAgent({ part }: RuleGenAgentProps) {
                     return (
                       <ChainOfThoughtStep
                         key={idx}
-                        icon={(props) => (
-                          <MagnifyingGlassIcon
-                            {...props}
-                            className={cn(
-                              props.className,
-                              isToolActive && "animate-orbit"
-                            )}
-                          />
-                        )}
+                        icon={(props) =>
+                          event.toolName === "validateSigmaRule" ? (
+                            <ShieldCheckIcon
+                              {...props}
+                              className={cn(
+                                props.className,
+                                isToolActive && "animate-pulse"
+                              )}
+                            />
+                          ) : (
+                            <MagnifyingGlassIcon
+                              {...props}
+                              className={cn(
+                                props.className,
+                                isToolActive && "animate-orbit"
+                              )}
+                            />
+                          )
+                        }
                         label={
                           event.toolName === "getTechnique"
                             ? "Searching for techniques"
