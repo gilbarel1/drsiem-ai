@@ -62,7 +62,16 @@ export default function Chat({
       },
     }),
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
-    onFinish: async () => {
+    onFinish: async ({ finishReason, isAbort, isDisconnect, isError }) => {
+      console.log("[useChat onFinish] finishReason:", finishReason);
+      if (
+        finishReason !== "stop" ||
+        isAbort ||
+        isDisconnect ||
+        isError
+      ) {
+        return;
+      }
       await queryClient.invalidateQueries({ queryKey: ["chats"] });
       await queryClient.invalidateQueries({
         queryKey: ["chat", chatIdRef.current, "messages"],
