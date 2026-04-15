@@ -98,8 +98,26 @@ export async function streamAI({
       const result = await orchestrator.stream({
         messages: await convertToModelMessages(validatedMessages),
       });
-      dataStream.merge(result.toUIMessageStream({ sendReasoning: true }));
-      result.consumeStream();
+      dataStream.merge(
+        result.toUIMessageStream({ sendReasoning: true }).pipeThrough(
+          new TransformStream({
+            transform(chunk, controller) {
+              if (
+                chunk &&
+                typeof chunk === "object" &&
+                (chunk as { type?: string }).type === "tool-output-available" &&
+                "providerMetadata" in chunk
+              ) {
+                const { providerMetadata: _drop, ...rest } = chunk as Record<string, unknown>;
+                controller.enqueue(rest as typeof chunk);
+                return;
+              }
+              controller.enqueue(chunk);
+            },
+          })
+        )
+      );
+      await result.consumeStream();
     },
 
     generateId: generateMessageId,
@@ -154,8 +172,26 @@ export async function streamAIEphemeral({
       const result = await orchestrator.stream({
         messages: await convertToModelMessages(validatedMessages),
       });
-      dataStream.merge(result.toUIMessageStream({ sendReasoning: true }));
-      result.consumeStream();
+      dataStream.merge(
+        result.toUIMessageStream({ sendReasoning: true }).pipeThrough(
+          new TransformStream({
+            transform(chunk, controller) {
+              if (
+                chunk &&
+                typeof chunk === "object" &&
+                (chunk as { type?: string }).type === "tool-output-available" &&
+                "providerMetadata" in chunk
+              ) {
+                const { providerMetadata: _drop, ...rest } = chunk as Record<string, unknown>;
+                controller.enqueue(rest as typeof chunk);
+                return;
+              }
+              controller.enqueue(chunk);
+            },
+          })
+        )
+      );
+      await result.consumeStream();
     },
     generateId: generateMessageId,
     originalMessages: validatedMessages,
