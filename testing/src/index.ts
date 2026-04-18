@@ -17,7 +17,7 @@
 
 import path from "node:path";
 import { config } from "./config";
-import { evaluateResponse } from "./evaluator";
+import { evaluatePipeline } from "./evaluator";
 import { loadTestCases } from "./parse-csv";
 import {
     buildSummary,
@@ -57,6 +57,14 @@ async function main(): Promise<void> {
       "ERROR: TEST_SESSION_COOKIE is not set.\n" +
         "Please copy your session cookie from the browser and add it to testing/.env\n" +
         "(see testing/.env.example for instructions).\n"
+    );
+    process.exit(1);
+  }
+
+  if (!config.openrouterApiKey) {
+    console.error(
+      "ERROR: OPENROUTER_API_KEY is not set.\n" +
+        "Required for the step-3 semantic similarity check (embeddings + LLM judge).\n"
     );
     process.exit(1);
   }
@@ -103,16 +111,21 @@ async function main(): Promise<void> {
     (current, total, info) => {
       const icon = info.error ? yellow + "⚠" + reset : green + "✓" + reset;
       const dur = info.error ? ` [${info.error}]` : ` (${(info.durationMs / 1000).toFixed(1)}s)`;
-      console.log(`  ${icon} [${current}/${total}] ${info.name}${dim}${dur}${reset}`);
+      const gen = info.generated ? green + "✓" + reset : yellow + "✗" + reset;
+      const tr = info.translated ? green + "✓" + reset : yellow + "✗" + reset;
+      console.log(
+        `  ${icon} [${current}/${total}] ${info.name}  ${dim}gen:${reset}${gen} ${dim}tr:${reset}${tr}${dim}${dur}${reset}`
+      );
     }
   );
 
   const totalDurationMs = Date.now() - startTime;
 
   // ── Evaluate ─────────────────────────────────────────────────────────────
-  const results: TestResult[] = rawResults.map(({ testCase, prompt, response }) =>
-    evaluateResponse(testCase, prompt, response)
-  );
+  const results: TestResult[] = [];
+  for (const { testCase, prompt, response } of rawResults) {
+    results.push(await evaluatePipeline(testCase, prompt, response));
+  }
 
   // ── Report ───────────────────────────────────────────────────────────────
   const verbose = config.verbose !== false;
