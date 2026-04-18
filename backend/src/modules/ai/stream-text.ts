@@ -2,9 +2,10 @@
 import {
   convertToModelMessages,
   createUIMessageStream,
+  type InferUIMessageChunk,
   JsonToSseTransformStream,
   TypeValidationError,
-  validateUIMessages
+  validateUIMessages,
 } from "ai";
 import { status } from "elysia";
 import { orchestrator } from "../../siem-agent/agents/orchestrator";
@@ -21,6 +22,8 @@ import {
   generateMessageId,
   generateTitleFromUserMessage,
 } from "./utils";
+
+type MyUIMessageChunk = InferUIMessageChunk<MyUIMessage>;
 
 export async function streamAI({
   id,
@@ -99,23 +102,28 @@ export async function streamAI({
         messages: await convertToModelMessages(validatedMessages),
       });
       dataStream.merge(
-        result.toUIMessageStream({ sendReasoning: true }).pipeThrough(
-          new TransformStream({
-            transform(chunk, controller) {
-              if (
-                chunk &&
-                typeof chunk === "object" &&
-                (chunk as { type?: string }).type === "tool-output-available" &&
-                "providerMetadata" in chunk
-              ) {
-                const { providerMetadata: _drop, ...rest } = chunk as Record<string, unknown>;
-                controller.enqueue(rest as typeof chunk);
-                return;
-              }
-              controller.enqueue(chunk);
-            },
-          })
-        )
+        result
+          .toUIMessageStream<MyUIMessage>({ sendReasoning: true })
+          .pipeThrough(
+            new TransformStream<MyUIMessageChunk, MyUIMessageChunk>({
+              transform(chunk, controller) {
+                if (
+                  chunk &&
+                  typeof chunk === "object" &&
+                  (chunk as { type?: string }).type === "tool-output-available" &&
+                  "providerMetadata" in chunk
+                ) {
+                  const { providerMetadata: _drop, ...rest } = chunk as Record<
+                    string,
+                    unknown
+                  >;
+                  controller.enqueue(rest as MyUIMessageChunk);
+                  return;
+                }
+                controller.enqueue(chunk);
+              },
+            })
+          )
       );
       await result.consumeStream();
     },
@@ -173,23 +181,28 @@ export async function streamAIEphemeral({
         messages: await convertToModelMessages(validatedMessages),
       });
       dataStream.merge(
-        result.toUIMessageStream({ sendReasoning: true }).pipeThrough(
-          new TransformStream({
-            transform(chunk, controller) {
-              if (
-                chunk &&
-                typeof chunk === "object" &&
-                (chunk as { type?: string }).type === "tool-output-available" &&
-                "providerMetadata" in chunk
-              ) {
-                const { providerMetadata: _drop, ...rest } = chunk as Record<string, unknown>;
-                controller.enqueue(rest as typeof chunk);
-                return;
-              }
-              controller.enqueue(chunk);
-            },
-          })
-        )
+        result
+          .toUIMessageStream<MyUIMessage>({ sendReasoning: true })
+          .pipeThrough(
+            new TransformStream<MyUIMessageChunk, MyUIMessageChunk>({
+              transform(chunk, controller) {
+                if (
+                  chunk &&
+                  typeof chunk === "object" &&
+                  (chunk as { type?: string }).type === "tool-output-available" &&
+                  "providerMetadata" in chunk
+                ) {
+                  const { providerMetadata: _drop, ...rest } = chunk as Record<
+                    string,
+                    unknown
+                  >;
+                  controller.enqueue(rest as MyUIMessageChunk);
+                  return;
+                }
+                controller.enqueue(chunk);
+              },
+            })
+          )
       );
       await result.consumeStream();
     },
