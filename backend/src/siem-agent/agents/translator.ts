@@ -28,12 +28,13 @@ export const translatorAgent = new ToolLoopAgent({
     "\n  1. A base detection rule (with 'name:' field)" +
     "\n  2. A correlation rule (with 'correlation:' section referencing the base rule by name)" +
     "\n" +
-    "\nWhen translating a correlation rule to Splunk SPL:" +
-    "\n  - You MUST pass the COMPLETE input (both YAML documents with the '---' separator) to translateSigmaToSplunk." +
+    "\nWhen translating a correlation rule to Splunk SPL/QRadar AQL:" +
+    "\n  - You MUST pass the COMPLETE input (both YAML documents with the '---' separator) to translateSigmaToSplunk or translateSigmaToQRadar (matching the requested target format)." +
     "\n  - DO NOT extract or pass only the correlation document — the tool will fail with 'Rule ... not found in rule collection'." +
     "\n  - DO NOT modify or restructure the documents — pass them exactly as received." +
 
     "\n\nWhen translating Sigma rules to Splunk SPL, use the translateSigmaToSplunk tool. " +
+    "When translating Sigma rules to QRadar AQL, use the translateSigmaToQRadar tool — pass the Sigma YAML exactly as received (including the full correlation document if present), and return the resulting AQL query as-is without modification. " +
     "When translating Splunk SPL rules to Sigma, use the parseSplunkRule tool to parse the SPL into a structured AST first, " +
     "then construct the equivalent Sigma rule from the parsed structure. " +
     "If any tool returns an error, do not give up. Instead, acknowledge the error and provide the best possible " +

@@ -1,35 +1,14 @@
 import { tool } from "ai";
-import { fileURLToPath } from "url";
+import path from "path";
 import { z } from "zod/v4";
 
-const scriptPath = fileURLToPath(
-    new URL("./translate_sigma_qradar.py", import.meta.url)
-);
-
-async function resolveQRadarPython(): Promise<string> {
-    const override = process.env.PYSIGMA_QRADAR_PYTHON;
-    if (override) return override;
-
-    for (const candidate of ["python3", "python"]) {
-        try {
-            const probe = Bun.spawn([candidate, "--version"], {
-                stdout: "pipe",
-                stderr: "pipe",
-            });
-            const code = await probe.exited;
-            if (code === 0) return candidate;
-        } catch {
-            // executable not found, try next candidate
-        }
-    }
-    throw new Error(
-        "No Python interpreter found for QRadar. Set PYSIGMA_QRADAR_PYTHON in your .env or add Python to your PATH."
-    );
-}
+const scriptsDir = process.env.PYSIGMA_SCRIPTS_DIR?.trim()
+    || path.resolve(process.cwd(), "pysigma");
+const scriptPath = path.join(scriptsDir, "translate_sigma_qradar.py");
+const pythonPath = process.env.PYSIGMA_QRADAR_PYTHON?.trim() || "python";
 
 async function runQRadarPySigma(rule: string): Promise<string> {
-    const python = await resolveQRadarPython();
-    const proc = Bun.spawn([python, scriptPath], {
+    const proc = Bun.spawn([pythonPath, scriptPath], {
         stdin: "pipe",
         stdout: "pipe",
         stderr: "pipe",
