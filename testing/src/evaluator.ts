@@ -140,7 +140,22 @@ export function evalTechniquesIdentified(
   const foundInText = extractTechniqueIds(text);
 
   const expectedNorm = tc.techniques.map((t) => t.toUpperCase());
+  const expectedSet = new Set(expectedNorm);
   const missing = expectedNorm.filter((t) => !text.includes(t));
+  const found = expectedNorm.filter((t) => text.includes(t));
+  const falsePositives = foundInText.filter((t) => !expectedSet.has(t));
+
+  const hitRateNum = expectedNorm.length > 0 ? found.length / expectedNorm.length : 0;
+  const fpRateNum = foundInText.length > 0 ? falsePositives.length / foundInText.length : 0;
+
+  const metrics: Record<string, string> = {
+    "Hit rate":
+      `${(hitRateNum * 100).toFixed(1)}% (${found.length}/${expectedNorm.length})`,
+    "False-positive rate":
+      `${(fpRateNum * 100).toFixed(1)}% (${falsePositives.length}/${foundInText.length}${
+        falsePositives.length > 0 ? ` – ${falsePositives.join(", ")}` : ""
+      })`,
+  };
 
   if (missing.length === 0) {
     return {
@@ -148,11 +163,10 @@ export function evalTechniquesIdentified(
       reason: `All expected technique ID(s) found in response.`,
       expected: tc.techniques,
       actual: foundInText,
+      metrics,
     };
   }
 
-  // Partial credit note
-  const found = expectedNorm.filter((t) => text.includes(t));
   const partialMsg =
     found.length > 0
       ? ` (${found.length}/${expectedNorm.length} found: ${found.join(", ")})`
@@ -163,6 +177,7 @@ export function evalTechniquesIdentified(
     reason: `Missing technique ID(s) in response: ${missing.join(", ")}${partialMsg}`,
     expected: tc.techniques,
     actual: foundInText,
+    metrics,
   };
 }
 
@@ -195,7 +210,7 @@ export function evalAgentsInvoked(
     return {
       passed: false,
       reason: `Request failed: ${response.error}`,
-      expected: ["ttpSubAgent", "ruleGenSubAgent or optimizerSubAgent"],
+      expected: ["ttpSubAgent"],
       actual: response.agentsInvoked,
     };
   }
@@ -209,7 +224,7 @@ export function evalAgentsInvoked(
       passed: false,
       reason:
         "No sub-agents were detected in the response. The orchestrator may have answered directly without delegating.",
-      expected: ["ttpSubAgent", "ruleGenSubAgent or optimizerSubAgent"],
+      expected: ["ttpSubAgent"],
       actual: [],
     };
   }
@@ -221,7 +236,7 @@ export function evalAgentsInvoked(
     return {
       passed: true,
       reason: "Both a TTP agent and a rule-related agent were invoked.",
-      expected: ["ttpSubAgent", "ruleGenSubAgent or optimizerSubAgent"],
+      expected: ["ttpSubAgent", "ruleGenSubAgent"],
       actual: invoked,
     };
   }
@@ -231,7 +246,7 @@ export function evalAgentsInvoked(
       passed: true,
       reason:
         "TTP agent invoked for technique identification (rule agent not detected but TTP covers the core ask).",
-      expected: ["ttpSubAgent", "ruleGenSubAgent or optimizerSubAgent"],
+      expected: ["ttpSubAgent"],
       actual: invoked,
     };
   }
@@ -241,7 +256,7 @@ export function evalAgentsInvoked(
       passed: true,
       reason:
         "Rule-related agent invoked for SPL validation (TTP agent not detected but rule validation covered).",
-      expected: ["ttpSubAgent", "ruleGenSubAgent or optimizerSubAgent"],
+      expected: ["ruleGenSubAgent"],
       actual: invoked,
     };
   }
@@ -249,7 +264,7 @@ export function evalAgentsInvoked(
   return {
     passed: false,
     reason: `Unexpected agents invoked – none matched the expected TTP/rule groups.`,
-    expected: ["ttpSubAgent", "ruleGenSubAgent or optimizerSubAgent"],
+    expected: ["ttpSubAgent", "ruleGenSubAgent"],
     actual: invoked,
   };
 }

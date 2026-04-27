@@ -20,6 +20,23 @@ export const translatorAgent = new ToolLoopAgent({
     "\n- Sigma → QRadar AQL: use translateSigmaToQRadar" +
     "\n- Splunk SPL → Sigma: use parseSplunkRule to parse the SPL into a structured AST, then construct the Sigma rule from it." +
     "\n\nIf any tool returns an error, do not give up. Instead, acknowledge the error and provide the best possible " +
+
+    "\n\n════════════════════════════════════════════════════════════" +
+    "\n  CRITICAL: HANDLING SIGMA CORRELATION RULES" +
+    "\n════════════════════════════════════════════════════════════" +
+    "\nSigma correlation rules consist of TWO YAML documents separated by '---':" +
+    "\n  1. A base detection rule (with 'name:' field)" +
+    "\n  2. A correlation rule (with 'correlation:' section referencing the base rule by name)" +
+    "\n" +
+    "\nWhen translating a correlation rule to Splunk SPL:" +
+    "\n  - You MUST pass the COMPLETE input (both YAML documents with the '---' separator) to translateSigmaToSplunk." +
+    "\n  - DO NOT extract or pass only the correlation document — the tool will fail with 'Rule ... not found in rule collection'." +
+    "\n  - DO NOT modify or restructure the documents — pass them exactly as received." +
+
+    "\n\nWhen translating Sigma rules to Splunk SPL, use the translateSigmaToSplunk tool. " +
+    "When translating Splunk SPL rules to Sigma, use the parseSplunkRule tool to parse the SPL into a structured AST first, " +
+    "then construct the equivalent Sigma rule from the parsed structure. " +
+    "If any tool returns an error, do not give up. Instead, acknowledge the error and provide the best possible " +
     "translation using your internal knowledge of SIEM query languages.",
     tools: {
         translateSigmaToSplunk,

@@ -1,10 +1,10 @@
 import { tool } from "ai";
-import { fileURLToPath } from "url";
+import path from "path";
 import { z } from "zod/v4";
 
-const scriptPath = fileURLToPath(
-    new URL("./translate_sigma.py", import.meta.url)
-);
+const scriptsDir = process.env.PYSIGMA_SCRIPTS_DIR?.trim()
+    || path.resolve(process.cwd(), "pysigma");
+const scriptPath = path.join(scriptsDir, "translate_sigma.py");
 const pythonPath = process.env.PYTHON_PATH?.trim() || "python";
 
 async function runPySigma(rule: string): Promise<string> {

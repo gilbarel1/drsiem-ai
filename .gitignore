@@ -37,6 +37,6 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # testing harness output
 testing/test-results.json
 
-# AI generated code
-CLAUDE.md
+# AI agent files
 .claude
+CLAUDE.md
