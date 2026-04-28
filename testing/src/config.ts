@@ -19,6 +19,12 @@ function parseIds(value: string | undefined): number[] | undefined {
     .filter((n) => !isNaN(n));
 }
 
+function parseFloatOr(value: string | undefined, fallback: number): number {
+  if (!value) return fallback;
+  const n = parseFloat(value);
+  return isNaN(n) ? fallback : n;
+}
+
 export const config = {
   /** Base URL of the DrSIEM backend, e.g. http://localhost:3002 */
   backendUrl: process.env.BACKEND_URL ?? "http://localhost:3002",
@@ -52,4 +58,18 @@ export const config = {
 
   /** Set to "false" to suppress the per-test detail block */
   verbose: process.env.VERBOSE !== "false",
+
+  // ── Similarity check (step 3) ───────────────────────────────────────────
+  /** OpenRouter API key — required for embeddings + LLM judge in similarity.ts */
+  openrouterApiKey: process.env.OPENROUTER_API_KEY ?? "",
+
+  /** Cosine-similarity fast-fail threshold; below this, step 3 fails without judge */
+  similarityMinCosine: parseFloatOr(process.env.SIMILARITY_MIN_COSINE, 0.45),
+
+  /** Model used by the LLM judge */
+  similarityJudgeModel:
+    process.env.SIMILARITY_JUDGE_MODEL ?? "google/gemini-3-flash-preview",
+
+  /** If true, judge "partial" verdict counts as a soft pass */
+  similarityAcceptPartial: process.env.SIMILARITY_ACCEPT_PARTIAL === "true",
 };

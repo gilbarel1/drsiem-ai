@@ -7,6 +7,7 @@ export interface TestCase {
   /** 1-based row index */
   id: number;
   name: string;
+  techniqueName: string;
   dataSources: string[];
   techniques: string[];
   rule: string;
@@ -49,6 +50,24 @@ export interface CollectedResponse {
   error?: string;
 }
 
+/** Result of the generate step — identify response plus the extracted sigma rule */
+export interface GenerateResponse extends CollectedResponse {
+  sigmaRule: string;
+}
+
+/** Result of the translate step — translate response plus the extracted SPL */
+export interface TranslateResponse extends CollectedResponse {
+  splRule: string;
+}
+
+/** Combined result of the 4-call test pipeline for a single test case */
+export interface PipelineResult {
+  identify: CollectedResponse;
+  generate: GenerateResponse;
+  translate: TranslateResponse;
+  totalDurationMs: number;
+}
+
 // ---------------------------------------------------------------------------
 // Evaluation types
 // ---------------------------------------------------------------------------
@@ -63,12 +82,16 @@ export interface EvalResult {
 }
 
 export interface TestEvaluations {
-  /** Does the response contain (or reference) valid Splunk SPL constructs? */
-  validSplunkRuleReturned: EvalResult;
-  /** Does the response text mention all expected MITRE technique IDs? */
+  /** Does the identify-call response mention all expected MITRE technique IDs? */
   correctTechniquesIdentified: EvalResult;
-  /** Did the appropriate subagent(s) fire during the response? */
+  /** Did the TTP subagent fire during the identify call? */
   correctAgentsInvoked: EvalResult;
+  /** Step 1 — ruleGen subagent fired and produced a SIGMA rule */
+  sigmaRuleGenerated: EvalResult;
+  /** Step 2 — translator subagent fired and produced Splunk SPL */
+  splRuleTranslated: EvalResult;
+  /** Step 3 — translated SPL semantically matches the golden rule */
+  semanticMatch: EvalResult;
 }
 
 // ---------------------------------------------------------------------------
@@ -79,9 +102,9 @@ export type TestStatus = "pass" | "fail" | "error";
 
 export interface TestResult {
   testCase: TestCase;
-  /** The prompt sent to the system for this test case */
+  /** The identify-call prompt (retained for reference) */
   prompt: string;
-  response: CollectedResponse;
+  response: PipelineResult;
   evaluations: TestEvaluations;
   status: TestStatus;
 }

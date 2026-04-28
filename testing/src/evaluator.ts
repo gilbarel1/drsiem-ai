@@ -1,119 +1,47 @@
 /**
  * evaluator.ts
  * ------------
- * Evaluates a collected system response against the expected test-case data
- * and returns structured evaluation results.
+ * Evaluates a PipelineResult (identify + generate + translate + local semantic
+ * compare) against the expected test-case data and returns structured results.
  *
- * Three checks are performed:
- *  1. validSplunkRuleReturned   – The response references / contains valid SPL.
- *  2. correctTechniquesIdentified – The response mentions all expected MITRE IDs.
- *  3. correctAgentsInvoked      – The expected subagents fired during the response.
+ * Five checks per case:
+ *  1. correctTechniquesIdentified — identify response mentions expected MITRE IDs.
+ *  2. correctAgentsInvoked        — ttpSubAgent fired during identify call.
+ *  3. sigmaRuleGenerated          — ruleGenSubAgent fired + SIGMA rule extracted.
+ *  4. splRuleTranslated           — translatorSubAgent fired + SPL extracted.
+ *  5. semanticMatch               — translated SPL ≈ golden SPL (two-tier).
  */
 
+import { compareSplRules } from "./similarity";
 import type {
-    CollectedResponse,
-    EvalResult,
-    TestCase,
-    TestEvaluations,
-    TestResult,
-    TestStatus,
+  CollectedResponse,
+  EvalResult,
+  PipelineResult,
+  TestCase,
+  TestEvaluations,
+  TestResult,
+  TestStatus,
 } from "./types";
 
 // ---------------------------------------------------------------------------
-// 1. SPL / Splunk rule validity check
+// Agent-name helpers
 // ---------------------------------------------------------------------------
 
-/**
- * Patterns that strongly indicate the presence of valid Splunk SPL in a response.
- * The response either contains raw SPL or at least discusses SPL constructs.
- */
-const SPL_KEYWORD_PATTERNS: RegExp[] = [
-  /\|\s*tstats\b/i,        // | tstats
-  /\|\s*stats\b/i,         // | stats
-  /\|\s*eval\b/i,          // | eval
-  /\|\s*search\b/i,        // | search
-  /\|\s*lookup\b/i,        // | lookup
-  /\|\s*rename\b/i,        // | rename
-  /\|\s*where\b/i,         // | where
-  /\|\s*rex\b/i,           // | rex
-  /\|\s*eventstats\b/i,    // | eventstats
-  /\|\s*appendpipe\b/i,    // | appendpipe
-  /`security_content/i,    // Splunk security macros
-  /datamodel=\w/i,         // datamodel= clause
-  /EventCode\s*=/i,        // EventCode = 
-  /sourcetype\s*=/i,       // sourcetype = 
-  /index\s*=/i,            // index =
-];
+const TTP_AGENTS = ["ttpSubAgent", "ttp"];
+const RULEGEN_AGENTS = ["ruleGenSubAgent", "ruleGen"];
+const TRANSLATOR_AGENTS = ["translatorSubAgent", "translator"];
 
-/**
- * Phrases used when the assistant discusses SPL validity (even without quoting the rule).
- */
-const SPL_DISCUSSION_PATTERNS: RegExp[] = [
-  /\bspl\b/i,
-  /\bsplunk\b.*\b(rule|query|syntax|search|valid|correct|well.formed|formed)\b/i,
-  /\b(rule|query|syntax)\b.*\bvalid(ated|ation)?\b/i,
-  /\bsyntax\b.*\b(correct|valid|proper|looks?\s+good|appears?\s+(correct|valid))\b/i,
-  /\bno\s+(syntax\s+)?(error|issue)/i,
-  /\bwell.formed\b/i,
-  /\bcorrectly\s+formed\b/i,
-];
-
-export function evalSplunkRule(
-  response: CollectedResponse,
-  tc: TestCase
-): EvalResult {
-  const text = response.responseText;
-
-  if (response.error) {
-    return {
-      passed: false,
-      reason: `Request failed: ${response.error}`,
-    };
-  }
-
-  if (!text) {
-    return {
-      passed: false,
-      reason: "Empty response received from the system.",
-    };
-  }
-
-  const hasSPLConstructs = SPL_KEYWORD_PATTERNS.some((p) => p.test(text));
-  const discussesSPL = SPL_DISCUSSION_PATTERNS.some((p) => p.test(text));
-
-  if (hasSPLConstructs) {
-    return {
-      passed: true,
-      reason: "Response contains SPL constructs (pipes/keywords).",
-    };
-  }
-
-  if (discussesSPL) {
-    return {
-      passed: true,
-      reason: "Response discusses SPL syntax or Splunk rule validity.",
-    };
-  }
-
-  return {
-    passed: false,
-    reason:
-      "Response does not appear to reference or validate any Splunk SPL constructs.",
-    expected: ["One or more SPL keywords / validity statements"],
-    actual: [`First 200 chars of response: "${text.slice(0, 200)}"`],
-  };
+function containsAny(invoked: string[], candidates: string[]): boolean {
+  const lower = invoked.map((a) => a.toLowerCase());
+  return candidates.some((c) => lower.includes(c.toLowerCase()));
 }
 
 // ---------------------------------------------------------------------------
-// 2. MITRE technique identification check
+// 1. MITRE technique identification (identify call)
 // ---------------------------------------------------------------------------
 
-/**
- * Extracts all technique IDs (T#### or T####.###) from a string.
- */
 function extractTechniqueIds(text: string): string[] {
   const matches = text.match(/T\d{4}(?:\.\d{3})?/g) ?? [];
-  // Normalise to uppercase, deduplicate
   return [...new Set(matches.map((t) => t.toUpperCase()))];
 }
 
@@ -124,7 +52,7 @@ export function evalTechniquesIdentified(
   if (response.error) {
     return {
       passed: false,
-      reason: `Request failed: ${response.error}`,
+      reason: `Identify request failed: ${response.error}`,
       expected: tc.techniques,
     };
   }
@@ -138,29 +66,27 @@ export function evalTechniquesIdentified(
 
   const text = response.responseText.toUpperCase();
   const foundInText = extractTechniqueIds(text);
-
   const expectedNorm = tc.techniques.map((t) => t.toUpperCase());
   const expectedSet = new Set(expectedNorm);
   const missing = expectedNorm.filter((t) => !text.includes(t));
   const found = expectedNorm.filter((t) => text.includes(t));
   const falsePositives = foundInText.filter((t) => !expectedSet.has(t));
 
-  const hitRateNum = expectedNorm.length > 0 ? found.length / expectedNorm.length : 0;
-  const fpRateNum = foundInText.length > 0 ? falsePositives.length / foundInText.length : 0;
+  const hitRate = expectedNorm.length > 0 ? found.length / expectedNorm.length : 0;
+  const fpRate =
+    foundInText.length > 0 ? falsePositives.length / foundInText.length : 0;
 
   const metrics: Record<string, string> = {
-    "Hit rate":
-      `${(hitRateNum * 100).toFixed(1)}% (${found.length}/${expectedNorm.length})`,
-    "False-positive rate":
-      `${(fpRateNum * 100).toFixed(1)}% (${falsePositives.length}/${foundInText.length}${
-        falsePositives.length > 0 ? ` – ${falsePositives.join(", ")}` : ""
-      })`,
+    "Hit rate": `${(hitRate * 100).toFixed(1)}% (${found.length}/${expectedNorm.length})`,
+    "False-positive rate": `${(fpRate * 100).toFixed(1)}% (${falsePositives.length}/${foundInText.length}${
+      falsePositives.length > 0 ? ` – ${falsePositives.join(", ")}` : ""
+    })`,
   };
 
   if (missing.length === 0) {
     return {
       passed: true,
-      reason: `All expected technique ID(s) found in response.`,
+      reason: "All expected technique ID(s) found in response.",
       expected: tc.techniques,
       actual: foundInText,
       metrics,
@@ -174,7 +100,7 @@ export function evalTechniquesIdentified(
 
   return {
     passed: false,
-    reason: `Missing technique ID(s) in response: ${missing.join(", ")}${partialMsg}`,
+    reason: `Missing technique ID(s): ${missing.join(", ")}${partialMsg}`,
     expected: tc.techniques,
     actual: foundInText,
     metrics,
@@ -182,117 +108,188 @@ export function evalTechniquesIdentified(
 }
 
 // ---------------------------------------------------------------------------
-// 3. Correct agents invoked check
+// 2. TTP subagent invoked during identify
 // ---------------------------------------------------------------------------
 
-/**
- * For prompts that ask to identify techniques AND validate SPL we expect at
- * minimum the TTP sub-agent to fire and at least one of the rule-related agents.
- *
- * This evaluation is intentionally permissive:
- *  – If ANY expected agent grouping fired → pass
- *  – If the orchestrator resolved the task without delegating → soft pass with note
- */
-
-const TTP_AGENTS = ["ttpSubAgent", "ttp"];
-const RULE_AGENTS = ["ruleGenSubAgent", "optimizerSubAgent", "ruleGen", "optimizer"];
-
-function containsAny(invoked: string[], candidates: string[]): boolean {
-  const lowerInvoked = invoked.map((a) => a.toLowerCase());
-  return candidates.some((c) => lowerInvoked.includes(c.toLowerCase()));
-}
-
-export function evalAgentsInvoked(
-  response: CollectedResponse,
-  _tc: TestCase
-): EvalResult {
+export function evalAgentsInvoked(response: CollectedResponse): EvalResult {
   if (response.error) {
     return {
       passed: false,
-      reason: `Request failed: ${response.error}`,
-      expected: ["ttpSubAgent"],
+      reason: `Identify request failed: ${response.error}`,
+      expected: TTP_AGENTS,
       actual: response.agentsInvoked,
     };
   }
-
-  const invoked = response.agentsInvoked;
-
-  if (invoked.length === 0) {
-    // The orchestrator may have answered without delegating to sub-agents
-    // (e.g. the model recognised it could answer directly). This is a soft fail.
+  if (response.agentsInvoked.length === 0) {
     return {
       passed: false,
       reason:
-        "No sub-agents were detected in the response. The orchestrator may have answered directly without delegating.",
-      expected: ["ttpSubAgent"],
+        "No sub-agents detected on identify call — orchestrator answered directly without delegating.",
+      expected: TTP_AGENTS,
       actual: [],
     };
   }
-
-  const hasTTP = containsAny(invoked, TTP_AGENTS);
-  const hasRule = containsAny(invoked, RULE_AGENTS);
-
-  if (hasTTP && hasRule) {
+  if (containsAny(response.agentsInvoked, TTP_AGENTS)) {
     return {
       passed: true,
-      reason: "Both a TTP agent and a rule-related agent were invoked.",
-      expected: ["ttpSubAgent", "ruleGenSubAgent"],
-      actual: invoked,
+      reason: "TTP subagent fired during identify call.",
+      expected: TTP_AGENTS,
+      actual: response.agentsInvoked,
     };
   }
-
-  if (hasTTP) {
-    return {
-      passed: true,
-      reason:
-        "TTP agent invoked for technique identification (rule agent not detected but TTP covers the core ask).",
-      expected: ["ttpSubAgent"],
-      actual: invoked,
-    };
-  }
-
-  if (hasRule) {
-    return {
-      passed: true,
-      reason:
-        "Rule-related agent invoked for SPL validation (TTP agent not detected but rule validation covered).",
-      expected: ["ruleGenSubAgent"],
-      actual: invoked,
-    };
-  }
-
   return {
     passed: false,
-    reason: `Unexpected agents invoked – none matched the expected TTP/rule groups.`,
-    expected: ["ttpSubAgent", "ruleGenSubAgent"],
-    actual: invoked,
+    reason: "TTP subagent not detected on identify call.",
+    expected: TTP_AGENTS,
+    actual: response.agentsInvoked,
   };
 }
 
 // ---------------------------------------------------------------------------
-// Public API: evaluate one result
+// 3. SIGMA rule generated (step 1)
 // ---------------------------------------------------------------------------
 
-export function evaluateResponse(
+export function evalSigmaRuleGenerated(result: PipelineResult): EvalResult {
+  const g = result.generate;
+  if (g.error) {
+    return {
+      passed: false,
+      reason: `Generate request failed: ${g.error}`,
+      expected: RULEGEN_AGENTS,
+      actual: g.agentsInvoked,
+    };
+  }
+  const agentFired = containsAny(g.agentsInvoked, RULEGEN_AGENTS);
+  const hasRule = Boolean(g.sigmaRule);
+
+  if (agentFired && hasRule) {
+    return {
+      passed: true,
+      reason: `ruleGen subagent fired and produced a SIGMA rule (${g.sigmaRule.length} chars).`,
+      expected: RULEGEN_AGENTS,
+      actual: g.agentsInvoked,
+    };
+  }
+  const reasons: string[] = [];
+  if (!agentFired) reasons.push("ruleGen subagent did not fire");
+  if (!hasRule) reasons.push("no ```yaml SIGMA rule extractable from response");
+  return {
+    passed: false,
+    reason: reasons.join("; "),
+    expected: RULEGEN_AGENTS,
+    actual: g.agentsInvoked,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 4. SPL rule translated (step 2)
+// ---------------------------------------------------------------------------
+
+export function evalSplRuleTranslated(result: PipelineResult): EvalResult {
+  const t = result.translate;
+  if (t.error) {
+    return {
+      passed: false,
+      reason: `Translate step failed: ${t.error}`,
+      expected: TRANSLATOR_AGENTS,
+      actual: t.agentsInvoked,
+    };
+  }
+  const agentFired = containsAny(t.agentsInvoked, TRANSLATOR_AGENTS);
+  const hasSpl = Boolean(t.splRule);
+
+  if (agentFired && hasSpl) {
+    return {
+      passed: true,
+      reason: `translator subagent fired and produced SPL (${t.splRule.length} chars).`,
+      expected: TRANSLATOR_AGENTS,
+      actual: t.agentsInvoked,
+    };
+  }
+  const reasons: string[] = [];
+  if (!agentFired) reasons.push("translator subagent did not fire");
+  if (!hasSpl) reasons.push("no ```spl block extractable from response");
+  return {
+    passed: false,
+    reason: reasons.join("; "),
+    expected: TRANSLATOR_AGENTS,
+    actual: t.agentsInvoked,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 5. Semantic similarity (step 3) — two-tier check
+// ---------------------------------------------------------------------------
+
+export async function evalSemanticSimilarity(
+  result: PipelineResult,
+  tc: TestCase
+): Promise<EvalResult> {
+  const translated = result.translate.splRule;
+  if (!translated) {
+    return {
+      passed: false,
+      reason: "Skipped — no translated SPL available from step 2.",
+    };
+  }
+
+  const sim = await compareSplRules(translated, tc.rule);
+
+  const metrics: Record<string, string> = {
+    Cosine: sim.cosine.toFixed(4),
+  };
+  if (sim.judge) {
+    metrics["Judge verdict"] = sim.judge.verdict;
+    if (sim.judge.reason) metrics["Judge reason"] = sim.judge.reason;
+  }
+
+  return {
+    passed: sim.passed,
+    reason: sim.reason,
+    metrics,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Public API — evaluate one pipeline result
+// ---------------------------------------------------------------------------
+
+export async function evaluatePipeline(
   testCase: TestCase,
   prompt: string,
-  response: CollectedResponse
-): TestResult {
+  result: PipelineResult
+): Promise<TestResult> {
   const evaluations: TestEvaluations = {
-    validSplunkRuleReturned: evalSplunkRule(response, testCase),
-    correctTechniquesIdentified: evalTechniquesIdentified(response, testCase),
-    correctAgentsInvoked: evalAgentsInvoked(response, testCase),
+    correctTechniquesIdentified: evalTechniquesIdentified(
+      result.identify,
+      testCase
+    ),
+    correctAgentsInvoked: evalAgentsInvoked(result.identify),
+    sigmaRuleGenerated: evalSigmaRuleGenerated(result),
+    splRuleTranslated: evalSplRuleTranslated(result),
+    semanticMatch: await evalSemanticSimilarity(result, testCase),
   };
 
-  const allPassed = Object.values(evaluations).every((e) => e.passed);
-  const hasError = Boolean(response.error);
+  // semanticMatch is informational — it surfaces cosine + judge verdict but
+  // does NOT contribute to the overall pass/fail status. Pass/fail is decided
+  // solely by the identify, generate, and translate steps.
+  const gatingKeys: Array<keyof TestEvaluations> = [
+    "correctTechniquesIdentified",
+    "correctAgentsInvoked",
+    "sigmaRuleGenerated",
+    "splRuleTranslated",
+  ];
+  const allPassed = gatingKeys.every((k) => evaluations[k].passed);
+  const hasError = Boolean(
+    result.identify.error ?? result.generate.error ?? result.translate.error
+  );
 
   const status: TestStatus = hasError ? "error" : allPassed ? "pass" : "fail";
 
   return {
     testCase,
     prompt,
-    response,
+    response: result,
     evaluations,
     status,
   };

@@ -124,7 +124,16 @@ export function loadTestCases(csvPath: string): TestCase[] {
     colIndex[h.toLowerCase().trim()] = i;
   });
 
-  const required = ["data_source", "techniques", "name", "date", "rule", "source", "sourcetype"];
+  const required = [
+    "data_source",
+    "technique_name",
+    "techniques",
+    "detection_name",
+    "date",
+    "rule",
+    "source",
+    "sourcetype",
+  ];
   for (const col of required) {
     if (colIndex[col] === undefined) {
       throw new Error(`Missing expected column "${col}" in CSV header`);
@@ -141,7 +150,8 @@ export function loadTestCases(csvPath: string): TestCase[] {
 
     cases.push({
       id: rowIdx + 1,
-      name: get("name"),
+      name: get("detection_name"),
+      techniqueName: get("technique_name"),
       dataSources: parsePythonList(get("data_source")),
       techniques: parsePythonList(get("techniques")),
       rule: get("rule"),
