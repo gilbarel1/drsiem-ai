@@ -207,6 +207,7 @@ export function TTPAgent({ part }: TTPAgentProps) {
                             : "Using unknown tool"
                         }
                         status={isToolActive ? "active" : "complete"}
+                        collapsible
                       >
                         {renderToolContent(event)}
                       </ChainOfThoughtStep>

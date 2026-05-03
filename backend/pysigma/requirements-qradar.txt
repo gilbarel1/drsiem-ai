@@ -1,0 +1,11 @@
+# QRadar AQL pySigma packages (pySigma 0.x — separate venv from Splunk)
+# NOTE: ibm-qradar-aql pins regex<2024.0.0 which has no Python 3.13 wheel.
+# Install in two steps (ibm-qradar-aql first with --no-deps, then this file):
+#
+# To recreate the venv:
+#   python -m venv backend/pysigma/venv_qradar
+#   backend\pysigma\venv_qradar\Scripts\pip install git+https://github.com/IBM/pySigma-backend-QRadar-AQL.git --no-deps
+#   backend\pysigma\venv_qradar\Scripts\pip install -r backend\pysigma\requirements-qradar.txt
+pySigma>=0.9.8,<0.12.0
+regex
+PyYAML
