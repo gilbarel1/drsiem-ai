@@ -26,10 +26,14 @@ RUN apt-get update \
 	&& rm -rf /var/lib/apt/lists/*
 
 ENV PATH="/opt/venv/bin:${PATH}"
+ENV PYSIGMA_QRADAR_PYTHON="/opt/venv_qradar/bin/python"
 
 COPY pysigma ./pysigma
 RUN python3 -m venv /opt/venv \
-	&& pip install --no-cache-dir -r /app/pysigma/requirements.txt
+	&& /opt/venv/bin/pip install --no-cache-dir -r /app/pysigma/requirements.txt \
+	&& python3 -m venv /opt/venv_qradar \
+	&& /opt/venv_qradar/bin/pip install --no-cache-dir --no-deps git+https://github.com/IBM/pySigma-backend-QRadar-AQL.git \
+	&& /opt/venv_qradar/bin/pip install --no-cache-dir -r /app/pysigma/requirements-qradar.txt
 
 COPY --from=build /app/server ./server
 
