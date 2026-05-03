@@ -120,10 +120,10 @@ function renderToolContent(event: AgentEvent & { type: "tool" }) {
     );
   }
 
-  if(toolName === "translateSigmaToQradar") {
+  if (toolName === "translateSigmaToQRadar") {
     const input = event.input as { rule?: string };
     const output = event.output as
-      | { qradar?: string; error?: string }
+      | { aql?: string; error?: string }
       | undefined;
 
     return (
@@ -141,15 +141,15 @@ function renderToolContent(event: AgentEvent & { type: "tool" }) {
           </div>
         )}
 
-        {/* Output - QRadar DLP */}
-        {output?.qradar && (
+        {/* Output - QRadar AQL */}
+        {output?.aql && (
           <div className="space-y-1.5">
             <span className="text-emerald-500 text-xs font-medium flex items-center gap-1">
               <CheckCircle2Icon className="h-3 w-3" />
-              Translated QRadar DLP:
+              Translated QRadar AQL:
             </span>
             <ExpandableCode
-              code={output.qradar}
+              code={output.aql}
               className="bg-emerald-500/5 text-emerald-600 rounded-md p-2 text-[10px] font-mono whitespace-pre-wrap overflow-x-auto border border-emerald-500/20"
             />
           </div>
