@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import type { ComponentProps, ReactNode, ComponentType } from "react";
 import { createContext, memo, useContext, useMemo, useState } from "react";
-import { Streamdown } from "streamdown";
 import { RobotIcon } from "@phosphor-icons/react";
 
 type ChainOfThoughtContextValue = {

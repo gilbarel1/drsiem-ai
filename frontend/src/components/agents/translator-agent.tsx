@@ -18,7 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 interface TranslatorAgentProps {
   part: {
     state: string;
-    input?: { prompt?: string };
+    input?: Record<string, unknown>;
     output?: { status: string; events?: AgentEvent[] };
     preliminary?: boolean;
     errorText?: string;
@@ -287,7 +287,7 @@ export function TranslatorAgent({ part }: TranslatorAgentProps) {
           </CardHeader>
           <CardContent className="pb-3 w-[80%]">
             <div className="text-xs text-muted-foreground italic">
-              "{part.input?.prompt}"
+              "{part.input?.['prompt'] as string | undefined}"
             </div>
           </CardContent>
         </Card>
