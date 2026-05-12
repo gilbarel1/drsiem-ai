@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { SpinnerIcon } from "@phosphor-icons/react";
+import { GlobeIcon, SpinnerIcon } from "@phosphor-icons/react";
 import {
     AlertCircleIcon,
     BrainIcon,
@@ -10,6 +10,8 @@ import {
     ChainOfThought,
     ChainOfThoughtContent,
     ChainOfThoughtHeader,
+    ChainOfThoughtSearchResult,
+    ChainOfThoughtSearchResults,
     ChainOfThoughtStep,
 } from "../ai-elements/chain-of-thoughts";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
@@ -22,6 +24,74 @@ interface CTIAgentProps {
     preliminary?: boolean;
     errorText?: string;
   };
+}
+
+function renderToolContent(event: AgentEvent & { type: "tool" }) {
+  if (event.toolName === "fetchCtiUrl") {
+    const input = event.input as { urls?: string[] };
+    const output = event.output as
+      | Array<{
+          url: string;
+          ok: boolean;
+          title?: string;
+          error?: string;
+          truncated?: boolean;
+        }>
+      | undefined;
+
+    return (
+      <div className="space-y-2 mt-2">
+        {input.urls && input.urls.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-muted-foreground text-xs">Fetching:</span>
+            <ChainOfThoughtSearchResults>
+              {input.urls.map((url, i) => (
+                <ChainOfThoughtSearchResult key={i}>
+                  {url}
+                </ChainOfThoughtSearchResult>
+              ))}
+            </ChainOfThoughtSearchResults>
+          </div>
+        )}
+
+        {output && output.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-muted-foreground text-xs">Retrieved:</span>
+            <ChainOfThoughtSearchResults>
+              {output.map((page, i) => (
+                <ChainOfThoughtSearchResult
+                  key={i}
+                  className={cn(
+                    page.ok
+                      ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+                      : "bg-red-500/10 text-red-500 border-red-500/20"
+                  )}
+                >
+                  {page.ok
+                    ? page.title || page.url
+                    : `${page.url} — ${page.error ?? "failed"}`}
+                </ChainOfThoughtSearchResult>
+              ))}
+            </ChainOfThoughtSearchResults>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="text-xs space-y-1 opacity-70 mt-2">
+      <div>
+        Input: <span className="font-mono">{JSON.stringify(event.input)}</span>
+      </div>
+      {!!event.output && (
+        <div>
+          Output:{" "}
+          <span className="font-mono">{JSON.stringify(event.output)}</span>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function CTIAgent({ part }: CTIAgentProps) {
@@ -95,28 +165,56 @@ export function CTIAgent({ part }: CTIAgentProps) {
                 </div>
               </ChainOfThoughtHeader>
               <ChainOfThoughtContent className="px-4 py-3 space-y-4">
-                {events.map((_event, idx) => {
+                {events.map((event, idx) => {
                   const isLast = idx === events.length - 1;
                   const isActive = isStreaming && isLast;
 
+                  if (event.type === "text") {
+                    return (
+                      <ChainOfThoughtStep
+                        key={idx}
+                        icon={BrainIcon}
+                        label={
+                          <span
+                            className={cn(
+                              "italic text-muted-foreground",
+                              isActive && "animate-pulse"
+                            )}
+                          >
+                            {isActive
+                              ? "Analyzing threat intelligence..."
+                              : "Analysis complete"}
+                          </span>
+                        }
+                        status={isActive ? "active" : "complete"}
+                      />
+                    );
+                  }
+
+                  const isToolActive =
+                    event.status === "pending" && isStreaming;
                   return (
                     <ChainOfThoughtStep
                       key={idx}
-                      icon={BrainIcon}
-                      label={
-                        <span
+                      icon={(props) => (
+                        <GlobeIcon
+                          {...props}
                           className={cn(
-                            "italic text-muted-foreground",
-                            isActive && "animate-pulse"
+                            props.className,
+                            isToolActive && "animate-orbit"
                           )}
-                        >
-                          {isActive
-                            ? "Analyzing threat intelligence..."
-                            : "Analysis complete"}
-                        </span>
+                        />
+                      )}
+                      label={
+                        event.toolName === "fetchCtiUrl"
+                          ? "Fetching threat intel from URL(s)"
+                          : `Using ${event.toolName}`
                       }
-                      status={isActive ? "active" : "complete"}
-                    />
+                      status={isToolActive ? "active" : "complete"}
+                      collapsible
+                    >
+                      {renderToolContent(event)}
+                    </ChainOfThoughtStep>
                   );
                 })}
               </ChainOfThoughtContent>
