@@ -1,152 +1,88 @@
 /**
- * index.ts – DrSIEM-AI Test Harness entry point
- * -----------------------------------------------
- * Usage:
- *   bun run src/index.ts [options]
+ * DrSIEM-AI test harness — CLI entry point.
  *
- * Options (env vars, can also be set in .env):
- *   BACKEND_URL          Base URL of the DrSIEM backend   (default: http://localhost:3002)
- *   TEST_SESSION_COOKIE  Full Cookie header string for auth (required)
- *   CSV_PATH             Path to the input CSV file        (default: ./rules_test.csv)
- *   OUTPUT_JSON          Path for the JSON results file    (default: ./test-results.json)
- *   REQUEST_TIMEOUT_MS   Per-request timeout in ms         (default: 120000)
- *   REQUEST_DELAY_MS     Delay between requests in ms      (default: 1500)
- *   TEST_IDS             Comma-separated row IDs to run    (default: all)
- *   VERBOSE              Set to "true" for detailed report  (default: true)
+ * Usage:
+ *   bun run test <agent>
+ *
+ * Agents:
+ *   translator | cti | optimizer | ttp | rule-gen
+ *
+ * With no argument, prints a usage banner listing all available commands
+ * and exits 0. Unknown agent → prints the same banner and exits 1.
+ *
+ * See testing/.env.example for the full list of env vars.
  */
 
-import path from "node:path";
-import { config } from "./config";
-import { evaluatePipeline } from "./evaluator";
-import { loadTestCases } from "./parse-csv";
-import {
-    buildSummary,
-    printDetailedReport,
-    printSummary,
-    writeSummaryToFile,
-} from "./reporter";
-import { runAllTestCases } from "./runner";
-import type { TestResult } from "./types";
-
-// ---------------------------------------------------------------------------
-// Bootstrap
-// ---------------------------------------------------------------------------
+import type { AgentKey } from "./shared/types";
 
 const isTTY = process.stdout.isTTY ?? false;
 const bold = isTTY ? "\x1b[1m" : "";
 const cyan = isTTY ? "\x1b[36m" : "";
-const reset = isTTY ? "\x1b[0m" : "";
 const dim = isTTY ? "\x1b[2m" : "";
-const green = isTTY ? "\x1b[32m" : "";
 const yellow = isTTY ? "\x1b[33m" : "";
+const reset = isTTY ? "\x1b[0m" : "";
 
-function banner(): void {
+const AGENT_LOADERS: Record<AgentKey, () => Promise<{ run: () => Promise<number> }>> = {
+  translator: () => import("./agents/translator/run"),
+  cti: () => import("./agents/cti/run"),
+  optimizer: () => import("./agents/optimizer/run"),
+  ttp: () => import("./agents/ttp/run"),
+  "rule-gen": () => import("./agents/rule-gen/run"),
+};
+
+function printUsage(): void {
   console.log();
-  console.log(`${bold}${cyan}╔══════════════════════════════════════╗${reset}`);
-  console.log(`${bold}${cyan}║      DrSIEM-AI Test Harness          ║${reset}`);
-  console.log(`${bold}${cyan}╚══════════════════════════════════════╝${reset}`);
+  console.log(`${bold}${cyan}DrSIEM-AI test harness${reset}`);
   console.log();
-}
-
-async function main(): Promise<void> {
-  banner();
-
-  // ── Config validation ────────────────────────────────────────────────────
-  if (!config.sessionCookie) {
-    console.error(
-      "ERROR: TEST_SESSION_COOKIE is not set.\n" +
-        "Please copy your session cookie from the browser and add it to testing/.env\n" +
-        "(see testing/.env.example for instructions).\n"
-    );
-    process.exit(1);
-  }
-
-  if (!config.openrouterApiKey) {
-    console.error(
-      "ERROR: OPENROUTER_API_KEY is not set.\n" +
-        "Required for the step-3 semantic similarity check (embeddings + LLM judge).\n"
-    );
-    process.exit(1);
-  }
-
-  // ── Load CSV ─────────────────────────────────────────────────────────────
-  const csvPath = config.csvPath ?? path.resolve(__dirname, "../rules_test.csv");
-  console.log(`${dim}CSV          : ${csvPath}${reset}`);
-  console.log(`${dim}Backend      : ${config.backendUrl}${reset}`);
-
-  let allCases = loadTestCases(csvPath);
-  console.log(`${dim}Test cases   : ${allCases.length} loaded from CSV${reset}`);
-
-  // Optional: filter to specific IDs
-  if (config.testIds && config.testIds.length > 0) {
-    allCases = allCases.filter((tc) => config.testIds!.includes(tc.id));
-    console.log(
-      `${yellow}Filtered to ${allCases.length} test case(s): IDs ${config.testIds.join(", ")}${reset}`
-    );
-  }
-
-  if (allCases.length === 0) {
-    console.error("No test cases to run. Exiting.");
-    process.exit(0);
-  }
-
+  console.log(`${bold}Available agent tests:${reset}`);
+  console.log(
+    `  ${bold}bun run test translator${reset}   ${dim}# SIGMA -> Splunk translation (sigma_to_splunk_dataset.xlsx)${reset}`
+  );
+  console.log(
+    `  ${bold}bun run test cti${reset}          ${dim}# CTI report -> SIGMA rule    (cti_rules_dataset.jsonl)${reset}`
+  );
+  console.log(
+    `  ${bold}bun run test optimizer${reset}    ${dim}# Rule deduplication decision (optimization_dataset.xlsx)${reset}`
+  );
+  console.log(
+    `  ${bold}bun run test ttp${reset}          ${dim}# MITRE ATT&CK mapping        (rules_test.csv)${reset}`
+  );
+  console.log(
+    `  ${bold}bun run test rule-gen${reset}     ${dim}# SIGMA generation            (rules_test.csv)${reset}`
+  );
   console.log();
   console.log(
-    `${bold}Running ${allCases.length} test case(s)…${reset}  ` +
-      `${dim}(timeout: ${config.requestTimeoutMs}ms, delay: ${config.requestDelayMs}ms)${reset}`
+    `${dim}Common env vars: TEST_IDS, TEST_LIMIT, CONCURRENCY, OPENROUTER_API_KEY${reset}`
   );
+  console.log(`${dim}See testing/.env.example for the full list.${reset}`);
   console.log();
-
-  // ── Runner ───────────────────────────────────────────────────────────────
-  const startTime = Date.now();
-
-  const rawResults = await runAllTestCases(
-    allCases,
-    {
-      backendUrl: config.backendUrl,
-      sessionCookie: config.sessionCookie,
-      timeoutMs: config.requestTimeoutMs,
-      delayMs: config.requestDelayMs,
-    },
-    (current, total, info) => {
-      const icon = info.error ? yellow + "⚠" + reset : green + "✓" + reset;
-      const dur = info.error ? ` [${info.error}]` : ` (${(info.durationMs / 1000).toFixed(1)}s)`;
-      const gen = info.generated ? green + "✓" + reset : yellow + "✗" + reset;
-      const tr = info.translated ? green + "✓" + reset : yellow + "✗" + reset;
-      console.log(
-        `  ${icon} [${current}/${total}] ${info.name}  ${dim}gen:${reset}${gen} ${dim}tr:${reset}${tr}${dim}${dur}${reset}`
-      );
-    }
-  );
-
-  const totalDurationMs = Date.now() - startTime;
-
-  // ── Evaluate ─────────────────────────────────────────────────────────────
-  const results: TestResult[] = [];
-  for (const { testCase, prompt, response } of rawResults) {
-    results.push(await evaluatePipeline(testCase, prompt, response));
-  }
-
-  // ── Report ───────────────────────────────────────────────────────────────
-  const verbose = config.verbose !== false;
-  if (verbose) {
-    printDetailedReport(results);
-  }
-
-  const summary = buildSummary(results, totalDurationMs);
-  printSummary(summary);
-
-  // ── Write JSON output ────────────────────────────────────────────────────
-  const outputPath = writeSummaryToFile(summary, config.outputJsonPath);
-  console.log(`${dim}Results saved to: ${outputPath}${reset}`);
-  console.log();
-
-  // Exit with non-zero code if any test failed or errored
-  const hasFailures = summary.failed > 0 || summary.errors > 0;
-  process.exit(hasFailures ? 1 : 0);
 }
 
-main().catch((err) => {
-  console.error("Unexpected error:", err);
-  process.exit(2);
-});
+function isAgentKey(s: string): s is AgentKey {
+  return s in AGENT_LOADERS;
+}
+
+async function main(): Promise<number> {
+  const arg = (process.argv[2] ?? "").trim();
+
+  if (!arg) {
+    printUsage();
+    return 0;
+  }
+
+  if (!isAgentKey(arg)) {
+    console.log(`${yellow}Unknown agent "${arg}".${reset}`);
+    printUsage();
+    return 1;
+  }
+
+  const mod = await AGENT_LOADERS[arg]();
+  return mod.run();
+}
+
+main()
+  .then((code) => process.exit(code))
+  .catch((err) => {
+    console.error("Unexpected error:", err);
+    process.exit(2);
+  });

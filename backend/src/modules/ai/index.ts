@@ -63,7 +63,11 @@ const ai = new Elysia()
   )
   .post(
     "/chat/ephemeral",
-    ({ body }) => {
+    ({ body, set }) => {
+      if (process.env.ENABLE_EPHEMERAL_CHAT !== "true") {
+        set.status = 404;
+        return "Not Found";
+      }
       const { message } = body as { message: MyUIMessage };
       return streamAIEphemeral({ message });
     }
