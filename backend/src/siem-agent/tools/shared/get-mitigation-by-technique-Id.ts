@@ -122,11 +122,13 @@ const getMitigationsByTechniqueId = async (input: {
 }): Promise<Mitigation[] | { error: string }> => {
   const { techniqueId } = input;
   const normalizedId = techniqueId.toUpperCase();
+  console.log(`[MITRE] Retrieving mitigations for technique ${normalizedId}`);
 
   const index = await loadMitigationIndex();
   const mitigationIds = index.mitigationIdsByTechniqueId.get(normalizedId);
 
   if (!mitigationIds) {
+    console.warn(`[MITRE] Technique ${normalizedId} not found in ATT&CK database`);
     return {
       error: `Technique with ID ${normalizedId} not found in MITRE ATT&CK database`,
     };
@@ -136,7 +138,7 @@ const getMitigationsByTechniqueId = async (input: {
     .map((mitigationId) => index.mitigationsById.get(mitigationId))
     .filter((mitigation): mitigation is Mitigation => mitigation !== undefined);
 
-  console.log("getMitigationByTechniqueId successful");
+  console.log(`[MITRE] Found ${mitigations.length} mitigations for ${normalizedId}`);
   return mitigations;
 };
 

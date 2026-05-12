@@ -150,6 +150,8 @@ export const optimizerAgentTool = tool({
     }),
     outputSchema: subagentOutputSchema,
     execute: async function* (input) {
+        console.log(`[ORCHESTRATOR] Delegating to optimizer agent (format: ${input.ruleFormat})`);
+        console.log("[OPTIMIZER] Stage 1 — computing cosine similarity");
         let similarityScore = 0;
 
         // ── Stage 1: Math — Vector Similarity ───────────────────────────────
@@ -157,14 +159,15 @@ export const optimizerAgentTool = tool({
             const [vecA, vecB] = await getEmbeddings([input.ruleA, input.ruleB]);
             if (vecA && vecB) {
                 similarityScore = cosineSimilarity(vecA, vecB);
-                console.log(`[Optimizer] Cosine similarity: ${similarityScore.toFixed(4)}`);
+                console.log(`[OPTIMIZER] Math similarity score: ${similarityScore.toFixed(4)}`);
             }
         } catch (e) {
-            console.error("Optimizer: Embedding failed, defaulting score to 0", e);
+            console.error(`[OPTIMIZER] Embeddings API failed, defaulting similarity to 0: ${e instanceof Error ? e.message : String(e)}`);
         }
 
         // Fast path — rules are mathematically distinct, skip full AI pipeline
         if (similarityScore < 0.45) {
+            console.log("[OPTIMIZER] Fast-path: rules mathematically distinct (score < 0.45), skipping full AI pipeline");
             const fastResult: SubagentStreamOutput = {
                 status: "complete",
                 events: [{
@@ -207,6 +210,7 @@ export const optimizerAgentTool = tool({
         ].join("\n");
 
         // ── Stage 2: Hierarchical Dependency ────────────────────────────────
+        console.log("[OPTIMIZER] Stage 2 — hierarchical dependency analysis");
         const stage2Text = yield* runPipelineStage(
             allEvents,
             hierarchicalAgent,
@@ -221,6 +225,7 @@ export const optimizerAgentTool = tool({
         );
 
         // ── Stage 3: Coverage, Performance & FP ─────────────────────────────
+        console.log("[OPTIMIZER] Stage 3 — coverage, performance & false-positive analysis");
         const stage3Text = yield* runPipelineStage(
             allEvents,
             coverageAgent,
@@ -238,6 +243,7 @@ export const optimizerAgentTool = tool({
         );
 
         // ── Stage 4: Final Priority-Based Recommendation ─────────────────────
+        console.log("[OPTIMIZER] Stage 4 — generating final recommendation");
         yield* runPipelineStage(
             allEvents,
             recommendationAgent,

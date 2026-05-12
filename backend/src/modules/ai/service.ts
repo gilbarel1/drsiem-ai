@@ -179,7 +179,7 @@ export async function saveMessage({
         },
       });
   } catch (error) {
-    console.error(error);
+    console.error(`[DB] Failed to save message ${message.id} in chat ${message.chatId}: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -197,7 +197,7 @@ export async function getMessagesByChatId({
       .where(and(eq(chatTable.id, id), eq(chatTable.userId, userId)))
       .limit(1);
     if (!chat.length) {
-      console.error(`Chat with id ${id} not found`);
+      console.warn(`[DB] Chat ${id} not found for user ${userId}`);
       throw status(404, `Chat with id ${id} not found`);
     }
     const messages = await db
@@ -212,7 +212,7 @@ export async function getMessagesByChatId({
       .orderBy(asc(messageTable.createdAt));
     return messages as AIModel.MessageSelect[];
   } catch (error) {
-    console.error(error);
+    console.error(`[DB] Failed to fetch messages for chat ${id}: ${error instanceof Error ? error.message : String(error)}`);
     throw status(500, "Failed to get messages by chat id");
   }
 }

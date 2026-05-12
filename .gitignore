@@ -36,6 +36,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # testing harness output
 testing/test-results.json
+testing/results/
 
 # AI agent files
 .claude

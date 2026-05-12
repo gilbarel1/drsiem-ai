@@ -34,6 +34,7 @@ export async function streamAI({
   message: MyUIMessage;
   userId: string;
 }) {
+  console.log(`[STREAM] Handling chat request (chatId: ${id})`);
 
   const chat = await getChatById({ id });
   let messagesFromDb: AIModel.MessageSelect[] = [];
@@ -72,10 +73,11 @@ export async function streamAI({
         message: validatedUserMessage,
       });
     } catch (e) {
-      console.error("Failed to generate title, using fallback:", e);
+      console.warn(`[STREAM] Title generation failed, using fallback "New Chat": ${e instanceof Error ? e.message : String(e)}`);
     }
     await saveChat({ id, userId, title });
     newChatTitle = title;
+    console.log(`[STREAM] New chat created: "${title}"`);
   }
 
   await saveMessage({
@@ -156,6 +158,7 @@ export async function streamAIEphemeral({
 }: {
   message: MyUIMessage;
 }) {
+  console.log("[STREAM] Handling ephemeral request (test runner)");
   const uiMessages = [message];
   let validatedMessages: MyUIMessage[];
   try {

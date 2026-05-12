@@ -54,7 +54,8 @@ export const translatorAgentTool = tool({
     }),
     outputSchema: subagentOutputSchema,
     execute: async function* (input) {
-        console.log("Translator tool input:", input);
+        console.log(`[ORCHESTRATOR] Delegating to translator agent (target: ${input.targetFormat})`);
+        console.log(`[TRANSLATOR] Translating rule (${input.rule.length} chars) to ${input.targetFormat}`);
         const prompt = `Translate the following rule to ${input.targetFormat}:\n\n${input.rule}`;
         yield* streamSubagent(translatorAgent, prompt);
     },
