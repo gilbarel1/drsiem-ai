@@ -101,7 +101,8 @@ export const ctiTool = tool({
     }),
     outputSchema: subagentOutputSchema,
     execute: async function* (input) {
-        console.log("CTI Agent received input:", input);
+        console.log("[ORCHESTRATOR] Delegating to CTI agent");
+        console.log(`[CTI] Received request (${input.prompt.length} chars)${input.sourceUrls?.length ? ` with ${input.sourceUrls.length} source URL(s)` : ''}`);
         const refs = input.sourceUrls?.length
             ? `\n\nFetch and analyze the following URL(s) using the fetchCtiUrl tool, and cite them in the rule's references:\n${input.sourceUrls.map(u => `- ${u}`).join('\n')}`
             : '';

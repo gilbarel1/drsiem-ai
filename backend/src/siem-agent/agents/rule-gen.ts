@@ -183,7 +183,8 @@ export const ruleGenAgentTool = tool({
     }),
     outputSchema: subagentOutputSchema,
     execute: async function* (input) {
-        console.log("Rule generation tool input:", input);
+        console.log("[ORCHESTRATOR] Delegating to rule-gen agent");
+        console.log(`[RULE-GEN] Received request (${input.prompt.length} chars)`);
         yield* streamSubagent(ruleGenAgent, input.prompt);
     },
 });

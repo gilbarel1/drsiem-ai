@@ -38,12 +38,12 @@ export const translateSigmaToSplunk = tool({
     }),
     execute: async (input) => {
         try {
-            console.log("translateSigmaToSplunk tool input:", input);
+            console.log(`[TRANSLATOR/SPLUNK] Translating Sigma rule to SPL (${input.rule.length} chars)`);
             const splunk = await runPySigma(input.rule);
-            console.log("translateSigmaToSplunk tool output:", splunk);
+            console.log(`[TRANSLATOR/SPLUNK] Translation complete (${splunk.length} chars)`);
             return { splunk };
         } catch (error: any) {
-            console.error("translateSigmaToSplunk tool error:", error);
+            console.error(`[TRANSLATOR/SPLUNK] Translation failed: ${error.message}`);
             return { error: error.message };
         }
     },

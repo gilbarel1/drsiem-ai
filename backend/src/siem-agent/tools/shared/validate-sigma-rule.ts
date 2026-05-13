@@ -45,12 +45,12 @@ export const validateSigmaRule = tool({
     }),
     execute: async (input) => {
         try {
-            console.log("validateSigmaRule tool input length:", input.rule.length);
+            console.log(`[VALIDATOR] Validating Sigma rule (${input.rule.length} chars)`);
             const message = await runValidation(input.rule);
-            console.log("validateSigmaRule tool result:", message);
+            console.log("[VALIDATOR] Rule validation passed");
             return { valid: true, message };
         } catch (error: any) {
-            console.error("validateSigmaRule tool error:", error);
+            console.warn(`[VALIDATOR] Rule validation failed: ${error.message}`);
             return { valid: false, error: error.message };
         }
     },

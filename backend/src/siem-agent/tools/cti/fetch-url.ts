@@ -32,9 +32,11 @@ async function fetchAndExtract(url: string) {
     try {
         parsed = new URL(url);
     } catch {
+        console.warn(`[CTI/FETCH] Failed to fetch ${url}: Invalid URL`);
         return { url, ok: false, error: "Invalid URL" };
     }
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        console.warn(`[CTI/FETCH] Failed to fetch ${url}: Only http(s) URLs are supported (got ${parsed.protocol})`);
         return { url, ok: false, error: "Only http(s) URLs are supported" };
     }
 
@@ -53,12 +55,14 @@ async function fetchAndExtract(url: string) {
         clearTimeout(timeout);
 
         if (!res.ok) {
+            console.warn(`[CTI/FETCH] Failed to fetch ${url}: HTTP ${res.status} ${res.statusText}`);
             return { url, ok: false, error: `HTTP ${res.status} ${res.statusText}` };
         }
 
         const contentType = res.headers.get("content-type") ?? "";
         const reader = res.body?.getReader();
         if (!reader) {
+            console.warn(`[CTI/FETCH] Failed to fetch ${url}: Empty response body`);
             return { url, ok: false, error: "Empty response body" };
         }
         const chunks: Uint8Array[] = [];
@@ -89,6 +93,7 @@ async function fetchAndExtract(url: string) {
         const titleMatch = raw.match(/<title[^>]*>([^<]+)<\/title>/i);
         const title = titleMatch?.[1]?.trim();
 
+        console.log(`[CTI/FETCH] Fetched ${res.url} (${text.length} chars${truncated ? ', truncated' : ''})`);
         return {
             url: res.url,
             ok: true,
@@ -98,7 +103,9 @@ async function fetchAndExtract(url: string) {
             truncated,
         };
     } catch (e: any) {
-        return { url, ok: false, error: e?.message ?? String(e) };
+        const reason = e?.message ?? String(e);
+        console.warn(`[CTI/FETCH] Failed to fetch ${url}: ${reason}`);
+        return { url, ok: false, error: reason };
     }
 }
 
@@ -113,6 +120,7 @@ export const fetchCtiUrl = tool({
             .describe("One to five http(s) URLs to fetch and extract text from."),
     }),
     execute: async (input) => {
+        console.log(`[CTI/FETCH] Fetching ${input.urls.length} URL(s)`);
         const results = await Promise.all(input.urls.map(fetchAndExtract));
         return results;
     },
