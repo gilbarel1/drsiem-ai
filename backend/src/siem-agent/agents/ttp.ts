@@ -40,7 +40,8 @@ export const ttpTool = tool({
     }),
     outputSchema: subagentOutputSchema,
     execute: async function* (input) {
-        console.log("TTP Agent received input:", input);
+        console.log("[ORCHESTRATOR] Delegating to ttp agent");
+        console.log(`[TTP] Received request (${input.prompt.length} chars)`);
         yield* streamSubagent(ttpAgent, input.prompt);
     },
 });

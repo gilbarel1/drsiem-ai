@@ -9,15 +9,16 @@ const client = new CloudClient({
   });
   
   const getTechniquesByKeywords = async (input: { keywords: string[] }) => {
+    console.log(`[MITRE] Searching techniques for ${input.keywords.length} keyword(s): ${input.keywords.join(', ')}`);
     const collection = await client.getCollection({
       name: "techniques",
     });
-  
+
     const results = await collection.query({
       queryTexts: input.keywords,
       nResults: 5,
     });
-  
+
     const formattedResults =
       results.ids[0]?.map((id, index) => ({
         distance: results.distances[0]?.[index] ?? 0,
@@ -25,7 +26,7 @@ const client = new CloudClient({
         name: results.documents[0]?.[index] ?? "",
         description: results.metadatas[0]?.[index]?.description ?? "",
       })) ?? [];
-    console.log("formattedResults", formattedResults);
+    console.log(`[MITRE] Found ${formattedResults.length} matched techniques: ${formattedResults.map(r => r.id).join(', ') || 'none'}`);
     return formattedResults;
   };
 

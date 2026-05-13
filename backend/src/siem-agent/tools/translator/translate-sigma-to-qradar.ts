@@ -38,12 +38,12 @@ export const translateSigmaToQRadar = tool({
     }),
     execute: async (input) => {
         try {
-            console.log("translateSigmaToQRadar tool input:", input);
+            console.log(`[TRANSLATOR/QRADAR] Translating Sigma rule to AQL (${input.rule.length} chars)`);
             const aql = await runQRadarPySigma(input.rule);
-            console.log("translateSigmaToQRadar tool output:", aql);
+            console.log(`[TRANSLATOR/QRADAR] Translation complete (${aql.length} chars)`);
             return { aql };
         } catch (error: any) {
-            console.error("translateSigmaToQRadar tool error:", error);
+            console.error(`[TRANSLATOR/QRADAR] Translation failed: ${error.message}`);
             return { error: error.message };
         }
     },
