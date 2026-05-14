@@ -41,9 +41,9 @@ const AppChatChatIdRoute = AppChatChatIdRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AppIndexRoute
   '/about': typeof AboutRoute
   '/login': typeof LoginRoute
+  '/': typeof AppIndexRoute
   '/chat/$chatId': typeof AppChatChatIdRoute
 }
 export interface FileRoutesByTo {
@@ -62,7 +62,7 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/about' | '/login' | '/chat/$chatId'
+  fullPaths: '/about' | '/login' | '/' | '/chat/$chatId'
   fileRoutesByTo: FileRoutesByTo
   to: '/about' | '/login' | '/' | '/chat/$chatId'
   id:
@@ -99,7 +99,7 @@ declare module '@tanstack/react-router' {
     '/_app': {
       id: '/_app'
       path: ''
-      fullPath: '/'
+      fullPath: ''
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }

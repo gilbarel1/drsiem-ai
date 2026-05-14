@@ -52,7 +52,7 @@ export const config = {
     process.env.SIMILARITY_JUDGE_MODEL ?? "google/gemini-3-flash-preview",
   similarityAcceptPartial: process.env.SIMILARITY_ACCEPT_PARTIAL === "true",
 
-  verbose: process.env.VERBOSE !== "false",
+  verbose: process.env.VERBOSE === "true",
 };
 
 /**
