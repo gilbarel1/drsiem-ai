@@ -2,10 +2,10 @@ import { Suggestion } from "@/components/ai-elements/suggestion";
 import { cn } from "@/lib/utils";
 
 const SUGGESTIONS = [
-  "What threats were detected today?",
-  "Show me recent security alerts",
-  "Analyze suspicious login attempts",
-  "Summarize network anomalies",
+  "Generate a SIGMA detection rule against phishing attacks",
+  "Translate the following SIGMA rule into Splunk",
+  "Compare the following two rules and identify the differences",
+  "Which TTPs are associated with the following SIGMA rule?",
 ];
 
 type ChatEmptyProps = {

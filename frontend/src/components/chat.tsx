@@ -213,7 +213,7 @@ export default function Chat({
           <InputGroup className="min-h-26 h-full">
             <InputGroupTextarea
               autoFocus={true}
-              placeholder="Enter your message"
+              placeholder="How can I help you today?"
               className="disabled:cursor-default text-base min-h-22 max-h-48"
               value={input}
               onChange={(event) => setInput(event.target.value)}
