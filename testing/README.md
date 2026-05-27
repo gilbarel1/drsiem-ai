@@ -1,49 +1,93 @@
 # DrSIEM-AI Test Harness
 
-A standalone Bun script that sends the detection rules from `rules_test.csv` through the live DrSIEM-AI system one at a time, evaluates the responses, and produces a scored summary report.
+A standalone Bun CLI that runs **one isolated test command per agent** against a live DrSIEM-AI backend. Each agent is driven by its own dataset, scored against golden references, and reported as a per-run JSON file plus a console summary.
 
-> **This component is not part of the system.** It acts as an external client — identical to a real user — and is intended to be run against a running instance of the backend.
+> **This component is not part of the system.** It acts as an external client — identical to a real user — and is intended to be run against a running instance of the backend (`bun dev` from the repo root).
 
 ---
 
-## Quick Start
+## Quick start
 
-> Complete end-to-end steps in order.
-
-**1. Start the app (Terminal 1 — keep this running)**
 ```bash
-# From the project root
+# 1. Enable the local-only test endpoint in backend/.env (required):
+#       ENABLE_EPHEMERAL_CHAT=true
+#    The harness hits POST /chat/ephemeral, which is gated behind this flag.
+#    When unset/false the route returns 404 — that's the production default.
+
+# 2. From the project root, start the stack (backend + frontend + Postgres):
 cd postgres && docker compose up -d
 cd ..
 bun dev
-```
-This starts the backend on port **3002** and the frontend on port **3003**.
 
-**2. Log in and obtain the session cookie**
-1. Open **http://localhost:3003** in your browser and sign in with Google.
-2. Open DevTools (`F12`) → **Application** (Chrome/Edge) or **Storage** (Firefox) → **Cookies** → `http://localhost:3003`.
-3. Find the cookie named **`better-auth.session_token`** and copy its **Value**.
-
-**3. Configure the test harness (first time only)**
-```bash
-# From the project root
+# 3. In a second terminal:
 cd testing
-copy .env.example .env      # Windows
-# cp .env.example .env      # macOS / Linux / Git Bash
+cp .env.example .env       # or: copy .env.example .env  (Windows)
 bun install
-```
-Open `testing/.env` and set:
-```
-TEST_SESSION_COOKIE=better-auth.session_token=<paste value here>
+
+# 4. Edit testing/.env and set at minimum:
+#    OPENROUTER_API_KEY=...      # for translator + cti similarity checks
+
+# 5. Run any agent test:
+bun run test               # prints the usage banner
+bun run test ttp           # runs the TTP agent against rules_test.csv
 ```
 
-**4. Run the tests (Terminal 2 — app must still be running)**
-```bash
-# From the testing/ directory
-bun run test
+> **Local only.** `ENABLE_EPHEMERAL_CHAT=true` exposes an unauthenticated route
+> and should never be enabled in production deployments.
+
+---
+
+## Commands
+
+```
+bun run test translator    # SIGMA → Splunk translation  (sigma_to_splunk_dataset.xlsx)
+bun run test cti           # CTI report → SIGMA rule     (cti_rules_dataset.jsonl)
+bun run test optimizer     # Rule deduplication decision (optimization_dataset.xlsx)
+bun run test ttp           # MITRE ATT&CK mapping        (rules_test.csv)
+bun run test rule-gen      # SIGMA generation            (rules_test.csv)
 ```
 
-All output is printed to the terminal. A `test-results.json` file is also written to `testing/` after each run.
+Running `bun run test` with no argument prints this banner and exits 0. Unknown agents exit 1 with the same banner.
+
+Equivalent named scripts also exist: `bun run test:translator`, `bun run test:cti`, etc.
+
+---
+
+## What each agent tests
+
+| Agent | Input | Golden | Pass criteria |
+|---|---|---|---|
+| **translator** | `Sigma Rule` (xlsx) | `Equivalent Splunk Rule` | `\`\`\`spl` block extracted **and** two-tier similarity (cosine + LLM judge) on SPL passes |
+| **cti** | `text` (jsonl) | `rule` (SIGMA YAML) | `\`\`\`yaml` block extracted **and** two-tier similarity on SIGMA passes |
+| **optimizer** | `Current YAML Rules` + `Duplicate YAML Rules` (xlsx) | `Rule to keep` (title) | Agent emits `FINAL_DECISION: keep "<title>"` **and** title literally matches the golden (trim + case-insensitive) |
+| **ttp** | `detection_name` + `rule` (csv) | `techniques` (Python list) | Every expected MITRE technique ID appears in the agent's response (subset rule) |
+| **rule-gen** | `technique_name` (csv) | — | Agent returns a non-empty `\`\`\`yaml` block (RuleGen's internal validator is trusted) |
+
+---
+
+## Parallelism
+
+All cases for a given agent run through a bounded async pool. Default size is **4** in-flight orchestrator calls — override with `CONCURRENCY` in `.env`. Results are written in input order regardless of completion order.
+
+---
+
+## Scoping a run
+
+Two complementary environment variables:
+
+- `TEST_IDS=1,3,5` — run exactly these 1-based row IDs. Wins over `TEST_LIMIT` and over per-agent defaults.
+- `TEST_LIMIT=10` — cap to first N rows when `TEST_IDS` is unset.
+
+If neither is set:
+- **CTI** defaults to the first **10 rows** of `cti_rules_dataset.jsonl` (to avoid burning credits on its ~57 MB report corpus).
+- All other agents run the **full** dataset.
+
+---
+
+## Output
+
+- Console: per-case progress line + (when `VERBOSE=true`, the default) a detailed report + a per-run summary.
+- JSON: `testing/results/<agent>-<ISO-timestamp>.json` containing the full per-case data (raw stream events omitted to keep files manageable). The `results/` directory is created on first run and is `.gitignore`'d.
 
 ---
 
@@ -52,140 +96,44 @@ All output is printed to the terminal. A `test-results.json` file is also writte
 ```
 testing/
 ├── src/
-│   ├── config.ts      – Reads all settings from environment variables
-│   ├── types.ts       – Shared TypeScript types
-│   ├── parse-csv.ts   – CSV parser: converts rules_test.csv → TestCase[]
-│   ├── runner.ts      – Component 1: sends queries to /chat, streams responses
-│   ├── evaluator.ts   – Component 2: scores each response against expectations
-│   ├── reporter.ts    – Formats and prints the results; writes test-results.json
-│   └── index.ts       – Entry point: orchestrates load → run → evaluate → report
-├── rules_test.csv     – Input: detection rules to test
-├── .env.example       – Environment variable template
+│   ├── index.ts                        # CLI dispatcher
+│   ├── shared/
+│   │   ├── config.ts                   # Env parsing
+│   │   ├── types.ts                    # Shared types
+│   │   ├── orchestrator-client.ts      # POST /chat/ephemeral + SSE consumer
+│   │   ├── code-fence.ts               # ```lang``` extractor
+│   │   ├── similarity.ts               # Cosine + LLM-judge (SPL / SIGMA)
+│   │   ├── pool.ts                     # Bounded async pool
+│   │   ├── dataset-loaders.ts          # CSV / JSONL / XLSX
+│   │   ├── reporter.ts                 # Console + JSON writer
+│   │   └── agent-runner.ts             # Shared orchestration loop
+│   └── agents/
+│       ├── translator/run.ts
+│       ├── cti/run.ts
+│       ├── optimizer/run.ts
+│       ├── ttp/run.ts
+│       └── rule-gen/run.ts
+├── results/                            # Per-run JSON (gitignored)
+├── sigma_to_splunk_dataset.xlsx
+├── cti_rules_dataset.jsonl
+├── optimization_dataset.xlsx
+├── rules_test.csv
 ├── package.json
+├── .env.example
 └── tsconfig.json
 ```
-
-### Component 1 – Runner (`runner.ts`)
-
-- Reads each `TestCase` and builds a structured prompt that asks the system to:
-  1. Identify MITRE ATT&CK technique(s) the rule detects.
-  2. Validate the SPL syntax and confirm the rule is well-formed.
-- Sends `POST /chat` to the backend (same endpoint the frontend uses).
-- Consumes the SSE response stream, collects text chunks and tool-call events.
-- Returns a `CollectedResponse` with: full text, list of agents that fired, raw events, and wall-clock duration.
-
-### Component 2 – Evaluator (`evaluator.ts`)
-
-Scores three criteria per test case:
-
-| Check | What it looks for |
-|---|---|
-| **SPL rule referenced/validated** | Presence of SPL keywords (`\| tstats`, `\| stats`, `\| eval`, …) or explicit SPL validity statements in the response |
-| **MITRE techniques identified** | All expected technique IDs (e.g. `T1003.006`) appear in the response text |
-| **Correct agents invoked** | At least one of `ttpSubAgent` (for technique analysis) and/or `ruleGenSubAgent`/`optimizerSubAgent` (for rule validation) fired |
-
-Each check returns `passed: true|false` with a human-readable reason, expected values, and actual values.
 
 ---
 
 ## Prerequisites
 
 - [Bun](https://bun.sh) ≥ 1.x
-- [Docker](https://www.docker.com/) (for Postgres)
-- The full DrSIEM-AI stack must be running — see Quick Start above
+- Docker (for Postgres) and the rest of the DrSIEM-AI stack running locally (`bun dev` from the repo root).
+- An `OPENROUTER_API_KEY` — required for the embeddings + LLM judge used by the Translator and CTI evaluators.
 
 > **Port reference**
-> - `http://localhost:3002` — backend API (what the test harness calls)
-> - `http://localhost:3003` — frontend UI (where you log in to get the cookie)
-
----
-
-## Setup
-
-Run once before the first test run:
-
-```bash
-cd testing
-copy .env.example .env      # Windows
-# cp .env.example .env      # macOS / Linux / Git Bash
-bun install
-```
-
-Then open `testing/.env` and fill in `TEST_SESSION_COOKIE` (see Quick Start step 2 above for how to obtain it).
-
-> The session is tied to your login. If you get `HTTP 401` errors during a test run, your session has expired — log in again at http://localhost:3003 and update the cookie value in `.env`.
-
----
-
-## Running the tests
-
-All commands run from the `testing/` directory. The app (Terminal 1) must be running.
-
-```bash
-# Run all test cases
-bun run test
-
-# Run a single test case (row 1 = first rule in the CSV)
-# Set TEST_IDS in .env, then:
-bun run test
-
-# Suppress the per-test detail block (summary only)
-bun run test:quiet
-```
-
-> **Windows note:** Inline env vars (`TEST_IDS=1 bun run test`) don't work in cmd.
-> Set variables in `testing/.env` instead, or use Git Bash / PowerShell.
-
-Row IDs are 1-based and match the order of rules in `rules_test.csv`. You can run multiple rows at once with `TEST_IDS=1,3,5`.
-
-All options can be set in `testing/.env` — see the environment variable reference below.
-
----
-
-## Output
-
-### Console
-
-```
-╔══════════════════════════════════════╗
-║      DrSIEM-AI Test Harness          ║
-╚══════════════════════════════════════╝
-
-Running 40 test case(s)…  (timeout: 120000ms, delay: 1500ms)
-
-  ✓ [1/40] Windows AD Replication Request Initiated from Unsanctioned Location (12.3s)
-  ✓ [2/40] CMD Carry Out String Command Parameter (9.8s)
-  ...
-
-════════════════════════════════════════
-  DrSIEM-AI Test Results – Detailed
-════════════════════════════════════════
-
-✓ [1] Windows AD Replication Request…  PASS  (12.3s)
-    ✓ SPL rule referenced/validated: Response contains SPL constructs (pipes/keywords).
-    ✓ MITRE techniques identified: All expected technique ID(s) found in response.
-    ✓ Expected agents invoked: Both a TTP agent and a rule-related agent were invoked.
-      Agents: ttpSubAgent, optimizerSubAgent
-
-...
-
-════════════════════════════════════════
-  Test Summary
-════════════════════════════════════════
-  Total    : 40
-  Results  : 36 passed, 3 failed, 1 errored
-  Pass rate: 90.0%
-  Duration : 8m 32s
-
-  Per-check scores:
-    SPL rule validation   : 38/40
-    MITRE identification  : 36/40
-    Agents invoked        : 37/40
-```
-
-### JSON file
-
-A `test-results.json` file is written to the `testing/` directory containing the full structured results (raw events are omitted to keep the file manageable). The path can be overridden with `OUTPUT_JSON`.
+> - `http://localhost:3002` — backend API (what the harness calls)
+> - `http://localhost:3003` — frontend UI (where you log in to obtain a session cookie, if your backend requires one)
 
 ---
 
@@ -193,11 +141,20 @@ A `test-results.json` file is written to the `testing/` directory containing the
 
 | Variable | Default | Description |
 |---|---|---|
-| `TEST_SESSION_COOKIE` | *(required)* | Full `Cookie` header value (e.g. `better-auth.session_token=abc123`) |
-| `BACKEND_URL` | `http://localhost:3002` | Base URL of the DrSIEM backend |
-| `CSV_PATH` | `./rules_test.csv` | Path to the input CSV |
-| `OUTPUT_JSON` | `./test-results.json` | Path for the JSON results file |
+| `BACKEND_URL` | `http://localhost:3002` | Backend API base URL |
+| `TEST_SESSION_COOKIE` | *(empty)* | Optional cookie header value. `/chat/ephemeral` doesn't require auth but custom middleware may. |
+| `OPENROUTER_API_KEY` | *(required for translator/cti)* | API key for embeddings + LLM judge |
+| `CONCURRENCY` | `4` | Max parallel in-flight orchestrator calls |
 | `REQUEST_TIMEOUT_MS` | `120000` | Per-request timeout |
-| `REQUEST_DELAY_MS` | `1500` | Delay between successive requests |
-| `TEST_IDS` | *(all)* | Comma-separated row IDs to run |
-| `VERBOSE` | `true` | Set to `false` to hide per-test details |
+| `TEST_IDS` | *(unset)* | Comma-separated 1-based row IDs to run |
+| `TEST_LIMIT` | *(unset)* | Cap to first N rows when `TEST_IDS` is unset |
+| `TRANSLATOR_DATASET` | `./sigma_to_splunk_dataset.xlsx` | Path override |
+| `CTI_DATASET` | `./cti_rules_dataset.jsonl` | Path override |
+| `OPTIMIZER_DATASET` | `./optimization_dataset.xlsx` | Path override |
+| `RULES_DATASET` | `./rules_test.csv` | Path override (used by TTP and RuleGen) |
+| `SIMILARITY_MIN_COSINE` | `0.45` | Cosine gate; below this the LLM judge is skipped and the case fails |
+| `SIMILARITY_JUDGE_MODEL` | `google/gemini-3-flash-preview` | OpenRouter model for the judge |
+| `SIMILARITY_ACCEPT_PARTIAL` | `false` | If `true`, judge verdict `partial` counts as a soft pass |
+| `VERBOSE` | `true` | Set to `false` to hide per-test detail |
+
+> **Windows note:** Inline env vars (`TEST_IDS=1 bun run test ttp`) don't work in `cmd`. Set them in `testing/.env` instead, or use PowerShell / Git Bash.
