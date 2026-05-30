@@ -16,17 +16,18 @@ export const Route = createFileRoute("/login")({
   },
 });
 
+const signInWithGoogle = async () => {
+  try {
+    await authClient.signIn.social({
+      provider: "google",
+      callbackURL: import.meta.env.VITE_FRONTEND_URL!,
+    });
+  } catch (error) {
+    console.error(error);
+  }
+};
+
 function RouteComponent() {
-  const signIn = async () => {
-    try {
-      await authClient.signIn.social({
-        provider: "google",
-        callbackURL: import.meta.env.VITE_FRONTEND_URL!,
-      });
-    } catch (error) {
-      console.error(error);
-    }
-  };
   return (
     <div className="flex flex-col gap-8 pt-6 px-6">
       <ReturnLink />
@@ -43,7 +44,7 @@ function RouteComponent() {
                     </p>
                   </div>
                   <div className="grid grid-cols-1 gap-4">
-                    <Button onClick={signIn} asChild variant="outline">
+                    <Button onClick={signInWithGoogle} asChild variant="outline">
                       <div className="flex cursor-pointer items-center justify-center gap-2 w-56">
                         <svg
                           xmlns="http://www.w3.org/2000/svg"

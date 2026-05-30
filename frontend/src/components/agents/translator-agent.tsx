@@ -53,6 +53,7 @@ function ExpandableCode({
           )}
         >
           <button
+            type="button"
             onClick={() => setIsExpanded(!isExpanded)}
             className="text-[10px] text-muted-foreground hover:text-foreground flex items-center gap-1 underline underline-offset-2 transition-colors font-sans"
           >
@@ -64,7 +65,7 @@ function ExpandableCode({
   );
 }
 
-function renderToolContent(event: AgentEvent & { type: "tool" }) {
+function ToolContent({ event }: { event: AgentEvent & { type: "tool" } }) {
   const toolName = event.toolName;
 
   // Render translateSigmaToSplunk tool
@@ -323,11 +324,15 @@ export function TranslatorAgent({ part }: TranslatorAgentProps) {
                 {events.map((event, idx) => {
                   const isLast = idx === events.length - 1;
                   const isActive = isStreaming && isLast;
+                  const eventKey =
+                    event.type === "tool"
+                      ? `tool-${event.toolCallId}`
+                      : `text-${event.text.slice(0, 8)}`;
 
                   if (event.type === "text") {
                     return (
                       <ChainOfThoughtStep
-                        key={idx}
+                        key={eventKey}
                         icon={BrainIcon}
                         label={
                           <span
@@ -351,7 +356,7 @@ export function TranslatorAgent({ part }: TranslatorAgentProps) {
 
                     return (
                       <ChainOfThoughtStep
-                        key={idx}
+                        key={eventKey}
                         icon={(props) =>
                           isError ? (
                             <AlertCircleIcon
@@ -380,7 +385,7 @@ export function TranslatorAgent({ part }: TranslatorAgentProps) {
                         status={isToolActive ? "active" : "complete"}
                         collapsible
                       >
-                        {renderToolContent(event)}
+                        <ToolContent event={event} />
                       </ChainOfThoughtStep>
                     );
                   }

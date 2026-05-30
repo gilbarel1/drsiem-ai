@@ -35,14 +35,14 @@ export const Suggestion = ({
   children,
   ...props
 }: SuggestionProps) => {
-  const handleClick = () => {
+  const triggerSuggestion = () => {
     onClick?.(suggestion);
   };
 
   return (
     <Button
       className={cn("cursor-pointer rounded-xs px-4", className)}
-      onClick={handleClick}
+      onClick={triggerSuggestion}
       size={size}
       type="button"
       variant={variant}

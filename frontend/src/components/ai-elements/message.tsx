@@ -19,8 +19,8 @@ import {
   PaperclipIcon,
   XIcon,
 } from "lucide-react";
-import type { ComponentProps, HTMLAttributes, ReactElement } from "react";
-import { createContext, memo, useContext, useEffect, useState } from "react";
+import type { ComponentProps, HTMLAttributes, ReactNode } from "react";
+import { Children, createContext, isValidElement, memo, use, useState } from "react";
 import { Streamdown } from "streamdown";
 
 export type MessageProps = HTMLAttributes<HTMLDivElement> & {
@@ -111,8 +111,6 @@ type MessageBranchContextType = {
   totalBranches: number;
   goToPrevious: () => void;
   goToNext: () => void;
-  branches: ReactElement[];
-  setBranches: (branches: ReactElement[]) => void;
 };
 
 const MessageBranchContext = createContext<MessageBranchContextType | null>(
@@ -120,7 +118,7 @@ const MessageBranchContext = createContext<MessageBranchContextType | null>(
 );
 
 const useMessageBranch = () => {
-  const context = useContext(MessageBranchContext);
+  const context = use(MessageBranchContext);
 
   if (!context) {
     throw new Error(
@@ -136,14 +134,29 @@ export type MessageBranchProps = HTMLAttributes<HTMLDivElement> & {
   onBranchChange?: (branchIndex: number) => void;
 };
 
+// Walk MessageBranch's own children to find the MessageBranchContent slot and
+// derive how many branches it holds. This keeps the source of truth on the
+// children prop (computed during render) instead of state synced via effect.
+const countBranchesFromChildren = (children: ReactNode): number => {
+  let count = 0;
+  Children.forEach(children, (child) => {
+    if (isValidElement(child) && child.type === MessageBranchContent) {
+      const contentChildren = (child.props as { children?: ReactNode }).children;
+      count = Children.count(contentChildren);
+    }
+  });
+  return count;
+};
+
 export const MessageBranch = ({
   defaultBranch = 0,
   onBranchChange,
   className,
+  children,
   ...props
 }: MessageBranchProps) => {
   const [currentBranch, setCurrentBranch] = useState(defaultBranch);
-  const [branches, setBranches] = useState<ReactElement[]>([]);
+  const totalBranches = countBranchesFromChildren(children);
 
   const handleBranchChange = (newBranch: number) => {
     setCurrentBranch(newBranch);
@@ -152,23 +165,21 @@ export const MessageBranch = ({
 
   const goToPrevious = () => {
     const newBranch =
-      currentBranch > 0 ? currentBranch - 1 : branches.length - 1;
+      currentBranch > 0 ? currentBranch - 1 : totalBranches - 1;
     handleBranchChange(newBranch);
   };
 
   const goToNext = () => {
     const newBranch =
-      currentBranch < branches.length - 1 ? currentBranch + 1 : 0;
+      currentBranch < totalBranches - 1 ? currentBranch + 1 : 0;
     handleBranchChange(newBranch);
   };
 
   const contextValue: MessageBranchContextType = {
     currentBranch,
-    totalBranches: branches.length,
+    totalBranches,
     goToPrevious,
     goToNext,
-    branches,
-    setBranches,
   };
 
   return (
@@ -176,7 +187,9 @@ export const MessageBranch = ({
       <div
         className={cn("grid w-full gap-2 [&>div]:pb-0", className)}
         {...props}
-      />
+      >
+        {children}
+      </div>
     </MessageBranchContext.Provider>
   );
 };
@@ -187,15 +200,8 @@ export const MessageBranchContent = ({
   children,
   ...props
 }: MessageBranchContentProps) => {
-  const { currentBranch, setBranches, branches } = useMessageBranch();
+  const { currentBranch } = useMessageBranch();
   const childrenArray = Array.isArray(children) ? children : [children];
-
-  // Use useEffect to update branches when they change
-  useEffect(() => {
-    if (branches.length !== childrenArray.length) {
-      setBranches(childrenArray);
-    }
-  }, [childrenArray, branches, setBranches]);
 
   return childrenArray.map((branch, index) => (
     <div

@@ -26,7 +26,7 @@ interface TTPAgentProps {
   };
 }
 
-function renderToolContent(event: AgentEvent & { type: "tool" }) {
+function ToolContent({ event }: { event: AgentEvent & { type: "tool" } }) {
   const toolName = event.toolName;
 
   if (toolName === "getTechnique") {
@@ -48,8 +48,8 @@ function renderToolContent(event: AgentEvent & { type: "tool" }) {
               Searching for:
             </span>
             <ChainOfThoughtSearchResults>
-              {input.keywords.map((keyword, i) => (
-                <ChainOfThoughtSearchResult key={i}>
+              {input.keywords.map((keyword) => (
+                <ChainOfThoughtSearchResult key={keyword}>
                   {keyword}
                 </ChainOfThoughtSearchResult>
               ))}
@@ -61,9 +61,9 @@ function renderToolContent(event: AgentEvent & { type: "tool" }) {
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-muted-foreground text-xs">Found:</span>
             <ChainOfThoughtSearchResults>
-              {output.map((technique, i) => (
+              {output.map((technique) => (
                 <ChainOfThoughtSearchResult
-                  key={i}
+                  key={technique.id}
                   className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
                 >
                   {technique.id}: {technique.name}
@@ -166,11 +166,15 @@ export function TTPAgent({ part }: TTPAgentProps) {
                 {events.map((event, idx) => {
                   const isLast = idx === events.length - 1;
                   const isActive = isStreaming && isLast;
+                  const eventKey =
+                    event.type === "tool"
+                      ? `tool-${event.toolCallId}`
+                      : `text-${event.text.slice(0, 8)}`;
 
                   if (event.type === "text") {
                     return (
                       <ChainOfThoughtStep
-                        key={idx}
+                        key={eventKey}
                         icon={BrainIcon}
                         label={
                           <span
@@ -191,7 +195,7 @@ export function TTPAgent({ part }: TTPAgentProps) {
                     const isToolActive = event.status === "pending";
                     return (
                       <ChainOfThoughtStep
-                        key={idx}
+                        key={eventKey}
                         icon={(props) => (
                           <MagnifyingGlassIcon
                             {...props}
@@ -209,7 +213,7 @@ export function TTPAgent({ part }: TTPAgentProps) {
                         status={isToolActive ? "active" : "complete"}
                         collapsible
                       >
-                        {renderToolContent(event)}
+                        <ToolContent event={event} />
                       </ChainOfThoughtStep>
                     );
                   }

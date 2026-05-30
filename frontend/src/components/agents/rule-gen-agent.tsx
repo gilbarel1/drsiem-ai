@@ -27,7 +27,7 @@ interface RuleGenAgentProps {
   };
 }
 
-function renderToolContent(event: AgentEvent & { type: "tool" }) {
+function ToolContent({ event }: { event: AgentEvent & { type: "tool" } }) {
   const toolName = event.toolName;
 
   if (toolName === "validateSigmaRule") {
@@ -55,8 +55,8 @@ function renderToolContent(event: AgentEvent & { type: "tool" }) {
               Searching for:
             </span>
             <ChainOfThoughtSearchResults>
-              {input.keywords.map((keyword, i) => (
-                <ChainOfThoughtSearchResult key={i}>
+              {input.keywords.map((keyword) => (
+                <ChainOfThoughtSearchResult key={keyword}>
                   {keyword}
                 </ChainOfThoughtSearchResult>
               ))}
@@ -69,9 +69,9 @@ function renderToolContent(event: AgentEvent & { type: "tool" }) {
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-muted-foreground text-xs">Found:</span>
             <ChainOfThoughtSearchResults>
-              {output.map((technique, i) => (
+              {output.map((technique) => (
                 <ChainOfThoughtSearchResult
-                  key={i}
+                  key={technique.id}
                   className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
                 >
                   {technique.id}: {technique.name}
@@ -113,8 +113,8 @@ function renderToolContent(event: AgentEvent & { type: "tool" }) {
               <>
                 <span className="text-muted-foreground text-xs">Found:</span>
                 <ChainOfThoughtSearchResults>
-                  {output.map((mitigation, i) => (
-                    <li key={i} className="list-none">
+                  {output.map((mitigation) => (
+                    <li key={mitigation.id} className="list-none">
                       <ChainOfThoughtSearchResult className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20">
                         {mitigation.id}: {mitigation.name}
                       </ChainOfThoughtSearchResult>
@@ -230,11 +230,15 @@ export function RuleGenAgent({ part }: RuleGenAgentProps) {
                 {events.map((event, idx) => {
                   const isLast = idx === events.length - 1;
                   const isActive = isStreaming && isLast;
+                  const eventKey =
+                    event.type === "tool"
+                      ? `tool-${event.toolCallId}`
+                      : `text-${event.text.slice(0, 8)}`;
 
                   if (event.type === "text") {
                     return (
                       <ChainOfThoughtStep
-                        key={idx}
+                        key={eventKey}
                         icon={BrainIcon}
                           label={
                             <span
@@ -256,7 +260,7 @@ export function RuleGenAgent({ part }: RuleGenAgentProps) {
                     const isToolActive = event.status === "pending" && isStreaming;
                     return (
                       <ChainOfThoughtStep
-                        key={idx}
+                        key={eventKey}
                         icon={(props) =>
                           event.toolName === "validateSigmaRule" ? (
                             <ShieldCheckIcon
@@ -288,7 +292,7 @@ export function RuleGenAgent({ part }: RuleGenAgentProps) {
                         status={isToolActive ? "active" : "complete"}
                         collapsible
                       >
-                        {renderToolContent(event)}
+                        <ToolContent event={event} />
                       </ChainOfThoughtStep>
                     );
                   }

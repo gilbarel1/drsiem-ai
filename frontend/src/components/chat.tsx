@@ -44,7 +44,7 @@ export default function Chat({
   const queryClient = useQueryClient();
   const chatIdRef = useRef(chatId);
   const [input, setInput] = useState("");
-  const [isComposing, setIsComposing] = useState(false);
+  const isComposingRef = useRef(false);
   const { messages, sendMessage, status, stop } = useChat<MyUIMessage>({
     generateId: generateUUID,
     messages: initialMessages,
@@ -101,7 +101,7 @@ export default function Chat({
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Enter") {
-      if (isComposing || event.nativeEvent.isComposing) {
+      if (isComposingRef.current || event.nativeEvent.isComposing) {
         return;
       }
       if (event.shiftKey) {
@@ -129,7 +129,7 @@ export default function Chat({
       });
       return;
     }
-    sendMessage({ text: suggestion });
+    setInput(suggestion);
   };
 
   return (
@@ -142,46 +142,46 @@ export default function Chat({
             {messages.map((message) => (
               <Message key={message.id} from={message.role}>
                 <MessageContent>
-                  {message.parts.map((part, i) => {
+                  {message.parts.map((part) => {
                     switch (part.type) {
                       case "text":
                         return (
-                          <MessageResponse key={`${message.id}-${i}`}>
+                          <MessageResponse key={`${message.id}-text-${part.text.slice(0, 16)}`}>
                             {part.text}
                           </MessageResponse>
                         );
                       case "tool-ruleGenSubAgent":
                         return (
                           <RuleGenAgent
-                            key={`${message.id}-${i}`}
+                            key={part.toolCallId}
                             part={part}
                           />
                         );
                       case "tool-translatorSubAgent":
                         return (
                           <TranslatorAgent
-                            key={`${message.id}-${i}`}
+                            key={part.toolCallId}
                             part={part}
                           />
                         );
                       case "tool-ttpSubAgent":
                         return (
                           <TTPAgent
-                            key={`${message.id}-${i}`}
+                            key={part.toolCallId}
                             part={part}
                           />
                         );
                       case "tool-optimizerSubAgent":
                         return (
                           <OptimizerAgent
-                            key={`${message.id}-${i}`}
+                            key={part.toolCallId}
                             part={part}
                           />
                         );
                       case "tool-ctiSubAgent":
                         return (
                           <CTIAgent
-                            key={`${message.id}-${i}`}
+                            key={part.toolCallId}
                             part={part}
                           />
                         );
@@ -208,35 +208,35 @@ export default function Chat({
           <ConversationScrollButton />
         </Conversation>
       )}
-      <div className="w-full px-4 pb-3 flex flex-col items-center gap-1">
+      <div className="w-full px-4 pb-7 flex flex-col items-center gap-2">
         <form onSubmit={handleSubmit} className="w-full max-w-5xl h-full">
-          <InputGroup className="min-h-26 h-full">
+          <InputGroup className="min-h-14 h-full rounded-full border-border/60 bg-muted/40 dark:bg-input/40 px-2 shadow-lg shadow-black/5 backdrop-blur-sm transition-all duration-200 hover:border-border has-[[data-slot=input-group-control]:focus-visible]:shadow-xl has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-ring/30 items-center">
             <InputGroupTextarea
               autoFocus={true}
               placeholder="How can I help you today?"
-              className="disabled:cursor-default text-base min-h-22 max-h-48"
+              className="disabled:cursor-default text-base md:text-base min-h-10 max-h-40 px-4 py-2.5 placeholder:text-muted-foreground/99"
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={handleKeyDown}
-              onCompositionStart={() => setIsComposing(true)}
-              onCompositionEnd={() => setIsComposing(false)}
+              onCompositionStart={() => { isComposingRef.current = true; }}
+              onCompositionEnd={() => { isComposingRef.current = false; }}
               disabled={!(input.trim() || status)}
             />
             <InputGroupButton
               type="submit"
-              variant="ghost"
-              className="h-23 w-12 mr-1 disabled:cursor-default "
-              disabled={!(input.trim() || status)}
+              variant="default"
+              className="size-9 rounded-full p-0 mr-1 shrink-0 bg-foreground text-background hover:bg-foreground/90 disabled:bg-muted-foreground/30 disabled:text-background/70 disabled:cursor-default shadow-sm transition-all"
+              disabled={!input.trim() && status !== "streaming"}
             >
               {status === "streaming" ? (
-                <SquareIcon className="size-4 animate-pulse" />
+                <SquareIcon weight="fill" className="size-4 animate-pulse" />
               ) : (
-                <ArrowUpIcon strokeWidth={3} className="size-4 " />
+                <ArrowUpIcon weight="bold" className="size-4" />
               )}
             </InputGroupButton>
           </InputGroup>
         </form>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground/70">
           Dr. SIEM can make mistakes. Check important info.
         </p>
       </div>

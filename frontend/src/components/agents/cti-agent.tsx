@@ -26,7 +26,7 @@ interface CTIAgentProps {
   };
 }
 
-function renderToolContent(event: AgentEvent & { type: "tool" }) {
+function ToolContent({ event }: { event: AgentEvent & { type: "tool" } }) {
   if (event.toolName === "fetchCtiUrl") {
     const input = event.input as { urls?: string[] };
     const output = event.output as
@@ -45,8 +45,8 @@ function renderToolContent(event: AgentEvent & { type: "tool" }) {
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-muted-foreground text-xs">Fetching:</span>
             <ChainOfThoughtSearchResults>
-              {input.urls.map((url, i) => (
-                <ChainOfThoughtSearchResult key={i}>
+              {input.urls.map((url) => (
+                <ChainOfThoughtSearchResult key={url}>
                   {url}
                 </ChainOfThoughtSearchResult>
               ))}
@@ -58,9 +58,9 @@ function renderToolContent(event: AgentEvent & { type: "tool" }) {
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-muted-foreground text-xs">Retrieved:</span>
             <ChainOfThoughtSearchResults>
-              {output.map((page, i) => (
+              {output.map((page) => (
                 <ChainOfThoughtSearchResult
-                  key={i}
+                  key={page.url}
                   className={cn(
                     page.ok
                       ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
@@ -168,11 +168,15 @@ export function CTIAgent({ part }: CTIAgentProps) {
                 {events.map((event, idx) => {
                   const isLast = idx === events.length - 1;
                   const isActive = isStreaming && isLast;
+                  const eventKey =
+                    event.type === "tool"
+                      ? `tool-${event.toolCallId}`
+                      : `text-${event.text.slice(0, 8)}`;
 
                   if (event.type === "text") {
                     return (
                       <ChainOfThoughtStep
-                        key={idx}
+                        key={eventKey}
                         icon={BrainIcon}
                         label={
                           <span
@@ -195,7 +199,7 @@ export function CTIAgent({ part }: CTIAgentProps) {
                     event.status === "pending" && isStreaming;
                   return (
                     <ChainOfThoughtStep
-                      key={idx}
+                      key={eventKey}
                       icon={(props) => (
                         <GlobeIcon
                           {...props}
@@ -213,7 +217,7 @@ export function CTIAgent({ part }: CTIAgentProps) {
                       status={isToolActive ? "active" : "complete"}
                       collapsible
                     >
-                      {renderToolContent(event)}
+                      <ToolContent event={event} />
                     </ChainOfThoughtStep>
                   );
                 })}

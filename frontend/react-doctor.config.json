@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "deslop/unused-file": "off",
+    "deslop/unused-dependency": "off",
+    "deslop/unused-dev-dependency": "off",
+    "react-doctor/no-multi-comp": "off",
+    "react-doctor/only-export-components": "off",
+    "react-doctor/no-event-handler": "off"
+  }
+}

@@ -11,8 +11,14 @@ import {
   DotIcon,
 } from "lucide-react";
 import type { ComponentProps, ReactNode, ComponentType } from "react";
-import { createContext, memo, useContext, useMemo, useState } from "react";
+import { createContext, memo, use, useMemo, useState } from "react";
 import { RobotIcon } from "@phosphor-icons/react";
+
+const STATUS_STYLES: Record<"complete" | "active" | "pending", string> = {
+  complete: "text-muted-foreground",
+  active: "text-foreground",
+  pending: "text-muted-foreground/50",
+};
 
 type ChainOfThoughtContextValue = {
   isOpen: boolean;
@@ -24,7 +30,7 @@ const ChainOfThoughtContext = createContext<ChainOfThoughtContextValue | null>(
 );
 
 const useChainOfThought = () => {
-  const context = useContext(ChainOfThoughtContext);
+  const context = use(ChainOfThoughtContext);
   if (!context) {
     throw new Error(
       "ChainOfThought components must be used within ChainOfThought"
@@ -126,17 +132,11 @@ export const ChainOfThoughtStep = memo(
   }: ChainOfThoughtStepProps) => {
     const [detailsOpen, setDetailsOpen] = useState(false);
 
-    const statusStyles = {
-      complete: "text-muted-foreground",
-      active: "text-foreground",
-      pending: "text-muted-foreground/50",
-    };
-
     return (
       <div
         className={cn(
           "flex gap-2 text-sm",
-          statusStyles[status],
+          STATUS_STYLES[status],
           "fade-in-0 slide-in-from-top-2 animate-in",
           className
         )}
@@ -151,6 +151,7 @@ export const ChainOfThoughtStep = memo(
             <span className="flex-1">{label}</span>
             {collapsible && children && (
               <button
+                type="button"
                 onClick={() => setDetailsOpen((v) => !v)}
                 className="text-[10px] text-muted-foreground hover:text-foreground flex items-center gap-0.5 underline underline-offset-2 transition-colors font-sans shrink-0"
               >
