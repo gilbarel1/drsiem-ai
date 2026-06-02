@@ -20,8 +20,8 @@ export default function ChatEmpty({ onSuggestionClick }: ChatEmptyProps) {
         <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
           Hello! I'm Dr. SIEM
         </h1>
-        <p className="text-muted-foreground text-xl md:text-2xl font-medium">
-          Your AI SIEM Agent
+        <p className="text-muted-foreground text-lg md:text-2xl font-medium">
+          Your AI security information and event management assistant.
         </p>
       </div>
 
@@ -34,7 +34,7 @@ export default function ChatEmpty({ onSuggestionClick }: ChatEmptyProps) {
               suggestion={suggestion}
               onClick={onSuggestionClick}
               className={cn(
-                "justify-start h-auto py-3 px-4 text-left whitespace-normal leading-snug rounded-md border border-border hover:border-primary/50 hover:bg-muted/50 transition-all duration-200 shadow-none group"
+                "justify-start h-auto py-3 px-4 text-left whitespace-normal leading-snug rounded-3xl border border-border hover:border-primary/50 hover:bg-muted/50 transition-all duration-200 shadow-none group"
               )}
             >
               <div className="flex flex-col gap-1">

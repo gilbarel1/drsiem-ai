@@ -17,7 +17,8 @@ import {
 import { authClient } from "@/lib/auth";
 import { generateUUID } from "@/lib/utils";
 import { useChat } from "@ai-sdk/react";
-import { ArrowUpIcon, SquareIcon } from "@phosphor-icons/react";
+import { ArrowUpIcon, FingerprintIcon, SquareIcon } from "@phosphor-icons/react";
+import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
@@ -39,6 +40,7 @@ export default function Chat({
   initialMessages: MyUIMessage[];
 }) {
   const { data } = authClient.useSession();
+  const { isMobile } = useSidebar();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -134,6 +136,14 @@ export default function Chat({
 
   return (
     <div className="relative flex size-full flex-col overflow-hidden">
+      {isMobile && (
+        <div className="flex items-center gap-2 px-2 py-2 border-b shrink-0">
+          <SidebarTrigger />
+          <div className="flex items-center gap-1.5">
+            <span className="font-semibold text-base tracking-tight">Dr. SIEM</span>
+          </div>
+        </div>
+      )}
       {messages.length === 0 ? (
         <ChatEmpty onSuggestionClick={handleSuggestionClick} />
       ) : (
