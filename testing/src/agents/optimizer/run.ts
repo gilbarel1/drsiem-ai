@@ -73,8 +73,8 @@ export async function run(): Promise<number> {
   return runAgent<OptimizerRow>({
     agent: "optimizer",
     datasetPath,
-    loadRows() {
-      const rows = parseXlsx(datasetPath);
+    async loadRows() {
+      const rows = await parseXlsx(datasetPath);
       return rows.map((r) => ({
         currentRule: r[COL_CURRENT_YAML] ?? "",
         duplicateRule: r[COL_DUPLICATE_YAML] ?? "",

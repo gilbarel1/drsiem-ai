@@ -23,7 +23,9 @@ WORKDIR /app
 
 RUN apt-get update \
 	&& apt-get install -y --no-install-recommends python3 python3-pip python3-venv python-is-python3 git \
-	&& rm -rf /var/lib/apt/lists/*
+	&& rm -rf /var/lib/apt/lists/* \
+	&& groupadd --system --gid 1001 appgroup \
+	&& useradd --system --uid 1001 --gid appgroup --no-create-home appuser
 
 ENV PATH="/opt/venv/bin:${PATH}"
 ENV PYSIGMA_QRADAR_PYTHON="/opt/venv_qradar/bin/python"
@@ -33,11 +35,14 @@ RUN python3 -m venv /opt/venv \
 	&& /opt/venv/bin/pip install --no-cache-dir -r /app/pysigma/requirements.txt \
 	&& python3 -m venv /opt/venv_qradar \
 	&& /opt/venv_qradar/bin/pip install --no-cache-dir --no-deps git+https://github.com/IBM/pySigma-backend-QRadar-AQL.git \
-	&& /opt/venv_qradar/bin/pip install --no-cache-dir -r /app/pysigma/requirements-qradar.txt
+	&& /opt/venv_qradar/bin/pip install --no-cache-dir -r /app/pysigma/requirements-qradar.txt \
+	&& chown -R appuser:appgroup /app /opt/venv /opt/venv_qradar
 
-COPY --from=build /app/server ./server
+COPY --chown=appuser:appgroup --from=build /app/server ./server
 
 ENV NODE_ENV=production
+
+USER appuser
 
 CMD ["./server"]
 

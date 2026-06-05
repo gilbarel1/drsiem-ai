@@ -12,7 +12,7 @@
  */
 
 import fs from "node:fs";
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
 
 // ---------------------------------------------------------------------------
 // CSV — RFC-4180 (quoted fields, embedded newlines, doubled quotes)
@@ -149,32 +149,43 @@ export function parseJsonl(
 }
 
 // ---------------------------------------------------------------------------
-// XLSX — SheetJS
+// XLSX — ExcelJS (replaces SheetJS/xlsx which has unpatched CVEs)
 // ---------------------------------------------------------------------------
 
-export function parseXlsx(
+export async function parseXlsx(
   filePath: string,
   sheet?: string
-): Record<string, string>[] {
+): Promise<Record<string, string>[]> {
   if (!fs.existsSync(filePath)) {
     throw new Error(`XLSX file not found: ${filePath}`);
   }
-  const wb = XLSX.readFile(filePath);
-  const sheetName = sheet ?? wb.SheetNames[0];
-  if (!sheetName) throw new Error(`No sheets in workbook: ${filePath}`);
-  const ws = wb.Sheets[sheetName];
-  if (!ws) throw new Error(`Sheet "${sheetName}" not found in ${filePath}`);
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(filePath);
 
-  const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, {
-    defval: "",
-    raw: false,
-  });
+  const ws = sheet ? wb.getWorksheet(sheet) : wb.getWorksheet(1);
+  if (!ws) throw new Error(`Sheet "${sheet ?? 1}" not found in ${filePath}`);
 
-  return rows.map((row) => {
-    const rec: Record<string, string> = {};
-    for (const [k, v] of Object.entries(row)) {
-      rec[k] = v == null ? "" : String(v);
+  const headers: string[] = [];
+  const rows: Record<string, string>[] = [];
+
+  ws.eachRow((row, rowNumber) => {
+    if (rowNumber === 1) {
+      row.eachCell({ includeEmpty: true }, (cell) => {
+        headers.push(cell.value == null ? "" : String(cell.value));
+      });
+      return;
     }
-    return rec;
+    const rec: Record<string, string> = {};
+    row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+      const header = headers[colNumber - 1] ?? "";
+      if (header) rec[header] = cell.value == null ? "" : String(cell.value);
+    });
+    // Fill empty columns not visited by eachCell
+    for (const h of headers) {
+      if (!(h in rec)) rec[h] = "";
+    }
+    rows.push(rec);
   });
+
+  return rows;
 }

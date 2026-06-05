@@ -12,7 +12,7 @@
     "test:rule-gen": "bun run src/index.ts rule-gen"
   },
   "dependencies": {
-    "xlsx": "^0.18.5"
+    "exceljs": "^4.4.0"
   },
   "devDependencies": {
     "@types/bun": "^1.2.0",

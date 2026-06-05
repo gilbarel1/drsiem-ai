@@ -37,7 +37,7 @@ export interface AgentCase<TRow> {
 export interface AgentRunnerSpec<TRow> {
   agent: AgentKey;
   datasetPath: string;
-  loadRows: () => TRow[];
+  loadRows: () => TRow[] | Promise<TRow[]>;
   /** Build the per-row test case (prompt + label + expected). Returns null to skip. */
   toCase: (row: TRow, index: number) => AgentCase<TRow> | null;
   /**
@@ -75,7 +75,7 @@ export async function runAgent<TRow>(spec: AgentRunnerSpec<TRow>): Promise<numbe
   // 1. Load + map rows ──────────────────────────────────────────────────────
   let rows: TRow[];
   try {
-    rows = spec.loadRows();
+    rows = await spec.loadRows();
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     console.error(`${red}Failed to load dataset: ${msg}${reset}`);

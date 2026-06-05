@@ -44,8 +44,8 @@ export async function run(): Promise<number> {
   return runAgent<TranslatorRow>({
     agent: "translator",
     datasetPath,
-    loadRows() {
-      const rows = parseXlsx(datasetPath);
+    async loadRows() {
+      const rows = await parseXlsx(datasetPath);
       return rows.map((r) => ({
         sigma: r[SIGMA_COL] ?? "",
         goldenSpl: r[SPL_COL] ?? "",
