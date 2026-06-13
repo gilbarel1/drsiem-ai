@@ -17,7 +17,7 @@ import {
 import { authClient } from "@/lib/auth";
 import { generateUUID } from "@/lib/utils";
 import { useChat } from "@ai-sdk/react";
-import { ArrowUpIcon, FingerprintIcon, SquareIcon } from "@phosphor-icons/react";
+import { ArrowUpIcon, SquareIcon } from "@phosphor-icons/react";
 import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
@@ -47,9 +47,9 @@ export default function Chat({
   const chatIdRef = useRef(chatId);
   const [input, setInput] = useState("");
   const isComposingRef = useRef(false);
-  const { messages, sendMessage, status, stop } = useChat<MyUIMessage>({
+  const { messages: _messages, sendMessage, status, stop } = useChat({
     generateId: generateUUID,
-    messages: initialMessages,
+    messages: initialMessages as any,
     transport: new DefaultChatTransport({
       api: import.meta.env.VITE_BACKEND_URL! + "/chat",
       credentials: "include",
@@ -85,6 +85,8 @@ export default function Chat({
       }
     },
   });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const messages = _messages as unknown as MyUIMessage[];
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     if (!data?.session) {
