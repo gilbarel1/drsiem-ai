@@ -40,7 +40,7 @@ import { eden } from "@/lib/eden";
 import { useTheme } from "@/lib/theme";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { BookOpen, FileText, Info, MessageSquare } from "lucide-react";
+import { BookOpen, FileText, Info, MessageSquare, Microscope } from "lucide-react";
 import type { AIModel } from "../../../backend/src/modules/ai/model";
 
 function getInitials(
@@ -327,6 +327,12 @@ export function AppSidebar() {
                     <Link to="/documents">
                       <FileText />
                       Documents
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/research">
+                      <Microscope />
+                      Research
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />

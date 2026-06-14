@@ -35,6 +35,11 @@ export function DocsRoute() {
         },
         {
           type: "main",
+          text: "Research",
+          url: "/research",
+        },
+        {
+          type: "main",
           text: "Log in",
           url: "/login",
         },

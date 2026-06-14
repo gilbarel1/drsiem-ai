@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ResearchRouteImport } from './routes/research'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as DocumentsRouteImport } from './routes/documents'
 import { Route as DocsRouteImport } from './routes/docs'
@@ -18,6 +19,11 @@ import { Route as AppIndexRouteImport } from './routes/_app.index'
 import { Route as DocsSplatRouteImport } from './routes/docs.$'
 import { Route as AppChatChatIdRouteImport } from './routes/_app.chat.$chatId'
 
+const ResearchRoute = ResearchRouteImport.update({
+  id: '/research',
+  path: '/research',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/docs': typeof DocsRouteWithChildren
   '/documents': typeof DocumentsRoute
   '/login': typeof LoginRoute
+  '/research': typeof ResearchRoute
   '/docs/$': typeof DocsSplatRoute
   '/chat/$chatId': typeof AppChatChatIdRoute
 }
@@ -72,6 +79,7 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsRouteWithChildren
   '/documents': typeof DocumentsRoute
   '/login': typeof LoginRoute
+  '/research': typeof ResearchRoute
   '/docs/$': typeof DocsSplatRoute
   '/': typeof AppIndexRoute
   '/chat/$chatId': typeof AppChatChatIdRoute
@@ -83,6 +91,7 @@ export interface FileRoutesById {
   '/docs': typeof DocsRouteWithChildren
   '/documents': typeof DocumentsRoute
   '/login': typeof LoginRoute
+  '/research': typeof ResearchRoute
   '/docs/$': typeof DocsSplatRoute
   '/_app/': typeof AppIndexRoute
   '/_app/chat/$chatId': typeof AppChatChatIdRoute
@@ -95,6 +104,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/documents'
     | '/login'
+    | '/research'
     | '/docs/$'
     | '/chat/$chatId'
   fileRoutesByTo: FileRoutesByTo
@@ -103,6 +113,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/documents'
     | '/login'
+    | '/research'
     | '/docs/$'
     | '/'
     | '/chat/$chatId'
@@ -113,6 +124,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/documents'
     | '/login'
+    | '/research'
     | '/docs/$'
     | '/_app/'
     | '/_app/chat/$chatId'
@@ -124,10 +136,18 @@ export interface RootRouteChildren {
   DocsRoute: typeof DocsRouteWithChildren
   DocumentsRoute: typeof DocumentsRoute
   LoginRoute: typeof LoginRoute
+  ResearchRoute: typeof ResearchRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/research': {
+      id: '/research'
+      path: '/research'
+      fullPath: '/research'
+      preLoaderRoute: typeof ResearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -215,6 +235,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocsRoute: DocsRouteWithChildren,
   DocumentsRoute: DocumentsRoute,
   LoginRoute: LoginRoute,
+  ResearchRoute: ResearchRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
