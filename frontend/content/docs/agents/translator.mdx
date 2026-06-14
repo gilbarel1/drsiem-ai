@@ -1,0 +1,29 @@
+---
+title: Translator Agent
+description: Converts detection rules between Sigma, Splunk SPL, and QRadar AQL.
+---
+
+The Translator converts SIEM detection logic between supported formats. It receives the full rule from the Orchestrator and calls one translation tool based on the requested target format.
+
+## Supported conversions
+
+| Conversion | Tool |
+| --- | --- |
+| Sigma to Splunk SPL | `translateSigmaToSplunk` |
+| Sigma to QRadar AQL | `translateSigmaToQRadar` |
+| Splunk SPL to Sigma | `parseSplunkRule`, then Sigma construction |
+
+## Important input rule
+
+Always provide the complete rule text. For Sigma correlation rules, include both YAML documents and the `---` separator. Passing only the correlation document can break translation because the referenced base rule will be missing.
+
+## Example prompt
+
+```text
+Translate this Sigma rule to Splunk SPL:
+<paste full Sigma YAML>
+```
+
+## Error handling
+
+If pySigma translation fails, the Translator reports the tool error and provides the best possible translation using its SIEM query-language knowledge.

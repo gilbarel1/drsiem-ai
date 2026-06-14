@@ -1,0 +1,36 @@
+---
+title: Optimizer Agent
+description: Compares two SIEM rules for redundancy, coverage, performance, and false positives.
+---
+
+The Optimizer compares exactly two rules and recommends whether to keep one rule or keep both. It supports rules in `SIGMA`, `Splunk SPL`, and `QRadar AQL`.
+
+## Input
+
+Provide:
+
+- The complete first rule.
+- The complete second rule.
+- The rule format.
+
+## Pipeline
+
+| Stage | What happens |
+| --- | --- |
+| 1. Vector similarity | Calls OpenRouter embeddings with `openai/text-embedding-3-small`, then computes cosine similarity. |
+| 2. Hierarchical dependency | Determines whether one rule is a specific instance of the other or whether they are independent. |
+| 3. Coverage, performance, and false positives | Compares detection breadth, execution cost, and alert-noise handling. |
+| 4. Final recommendation | Applies priority logic to recommend keeping Rule A, Rule B, or both. |
+
+## Fast path
+
+If the vector similarity score is below `0.45`, the optimizer treats the rules as mathematically distinct and recommends keeping both without running the full AI analysis pipeline.
+
+## Recommendation logic
+
+The final decision prioritizes:
+
+1. Rules that win both coverage and false-positive handling.
+2. Broader coverage when coverage and false positives split.
+3. The broader rule when the rules are dependent.
+4. Keeping both when the rules are complementary.

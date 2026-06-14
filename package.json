@@ -26,6 +26,8 @@
     "typescript": "^5"
   },
   "dependencies": {
-    "concurrently": "^9.2.1"
+    "@remotion/cli": "4.0.477",
+    "concurrently": "^9.2.1",
+    "remotion": "4.0.477"
   }
 }

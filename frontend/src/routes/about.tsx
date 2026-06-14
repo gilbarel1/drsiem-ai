@@ -78,7 +78,13 @@ function RouteComponent() {
               <FingerprintIcon className="size-6 mb-1.5" />
               Dr. SIEM
             </Link>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/docs">Docs</Link>
+              </Button>
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/documents">Documents</Link>
+              </Button>
               <Button asChild variant="ghost" size="sm">
                 <Link to="/login">Log in</Link>
               </Button>

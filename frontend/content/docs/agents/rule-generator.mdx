@@ -1,0 +1,38 @@
+---
+title: Rule Generator Agent
+description: Generates validated Sigma detection rules with ATT&CK context.
+---
+
+The Rule Generator creates Sigma detection rules from natural-language attack techniques or detection goals. It runs as a sub-agent behind the Orchestrator and returns a complete, validated Sigma YAML rule.
+
+## When it is used
+
+Use it when you want to create a new detection, such as:
+
+```text
+Generate a Sigma rule for credential dumping via LSASS access.
+```
+
+## Tools
+
+| Tool | What it does |
+| --- | --- |
+| `getTechnique` | Searches a Chroma vector database of MITRE ATT&CK techniques by keyword. |
+| `getMitigationByTechniqueId` | Reads the local ATT&CK bundle and returns mitigations for a technique ID. |
+| `validateSigmaRule` | Sends the generated YAML to pySigma validation before the rule is returned. |
+
+## Required workflow
+
+1. Search for relevant ATT&CK techniques.
+2. Retrieve mitigation context for the chosen technique.
+3. Draft a simple Sigma rule or a Sigma correlation rule.
+4. Validate the complete YAML with pySigma.
+5. Fix validation errors and repeat until the rule is valid.
+
+## Sigma correlation rules
+
+For threshold or counting detections, the agent uses Sigma correlations instead of deprecated pipe aggregation syntax. Correlation output must include two YAML documents separated by `---`: one base detection rule and one correlation rule referencing the base rule by `name` or `id`.
+
+## Output
+
+The final response includes ATT&CK research, detection logic, relevant fields or IOCs, the complete validated Sigma rule, and deployment recommendations.

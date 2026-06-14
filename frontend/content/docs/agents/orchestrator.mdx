@@ -1,0 +1,45 @@
+---
+title: Orchestrator
+description: The central routing agent for the Dr. SIEM multi-agent system.
+---
+
+The Orchestrator is the only agent that directly coordinates user requests. It runs on `google/gemini-3-flash-preview` through OpenRouter and owns domain filtering, task decomposition, and sub-agent sequencing.
+
+## Responsibilities
+
+- Accept only SIEM detection-engineering requests.
+- Reject out-of-domain prompts instead of answering as a general assistant.
+- Select the right sub-agent for each task.
+- Break multi-step requests into an ordered pipeline.
+- Pass complete artifacts between agents, such as full Sigma YAML or full SPL.
+- Stop a pipeline if a sub-agent returns an error.
+
+## Sub-agent tools
+
+The Orchestrator exposes five sub-agent tools:
+
+| Tool | Purpose |
+| --- | --- |
+| `ruleGenSubAgent` | Generate a validated Sigma rule from a technique or detection goal. |
+| `translatorSubAgent` | Translate rules between Sigma, Splunk SPL, and QRadar AQL. |
+| `ttpSubAgent` | Map a SIEM rule to MITRE ATT&CK. |
+| `optimizerSubAgent` | Compare two rules for redundancy and keep/merge guidance. |
+| `ctiSubAgent` | Extract detection logic from CTI text, IOCs, or URLs. |
+
+## Pipeline examples
+
+Create then translate:
+
+```text
+Create a Sigma rule for phishing and translate it to QRadar.
+```
+
+The Orchestrator first calls `ruleGenSubAgent`, extracts the generated Sigma YAML, then calls `translatorSubAgent` with `targetFormat: "qradar"`.
+
+CTI then map:
+
+```text
+Parse this report and map the generated rule to ATT&CK.
+```
+
+The Orchestrator calls `ctiSubAgent` first, then calls `ttpSubAgent` with the resulting rule.

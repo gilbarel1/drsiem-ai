@@ -40,6 +40,7 @@ import { eden } from "@/lib/eden";
 import { useTheme } from "@/lib/theme";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { BookOpen, FileText, Info, MessageSquare } from "lucide-react";
 import type { AIModel } from "../../../backend/src/modules/ai/model";
 
 function getInitials(
@@ -303,6 +304,31 @@ export function AppSidebar() {
                       </div>
                     </div>
                   </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link to="/">
+                      <MessageSquare />
+                      Open app
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/about">
+                      <Info />
+                      About
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/docs">
+                      <BookOpen />
+                      Docs
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/documents">
+                      <FileText />
+                      Documents
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleSignOut}>
                     <SignOutIcon />

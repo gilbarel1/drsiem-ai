@@ -1,0 +1,47 @@
+---
+title: How to use the app
+description: Practical guidance for getting reliable output from Dr. SIEM.
+---
+
+## Start with the target outcome
+
+Write the prompt around the artifact you need: a Sigma rule, a Splunk SPL query, a QRadar AQL query, an ATT&CK mapping, CTI-derived detection logic, or a rule comparison.
+
+## Provide full source material
+
+For translation, mapping, and optimization tasks, paste the full rule text. The orchestrator and translator are designed to preserve complete rule content, including multi-document Sigma correlation rules separated by `---`.
+
+## Use multi-step requests when needed
+
+The orchestrator can decompose a request into sequential sub-agent calls. For example:
+
+```text
+Generate a brute-force login Sigma rule, translate it to Splunk, and map it to ATT&CK.
+```
+
+That request runs as:
+
+1. Rule Generator creates and validates a Sigma rule.
+2. Translator converts the Sigma rule to Splunk SPL.
+3. TTP Mapper maps the original detection intent to MITRE ATT&CK.
+
+## Ask CTI questions with either text or URLs
+
+The CTI agent accepts pasted report text, IOC lists, structured exports, free-form behavior descriptions, and bare URLs. If URLs are present, it fetches up to five sources, strips page chrome, and cites the provided or fetched URLs in the Sigma rule references.
+
+## Compare rules in pairs
+
+The Optimizer expects exactly two rules and a format: `SIGMA`, `Splunk SPL`, or `QRadar AQL`. Provide both complete rules so the similarity, dependency, coverage, performance, and false-positive analysis has enough context.
+
+## Be explicit about target format
+
+Use terms like `Splunk SPL`, `QRadar AQL`, or `Sigma` in the prompt. For translation requests, the target format determines which tool the Translator agent calls.
+
+## Validate before production
+
+Dr. SIEM can validate Sigma syntax with pySigma and produce platform queries, but production deployment still requires environment-specific review:
+
+- Confirm field names and event IDs match your telemetry.
+- Add indexes, sourcetypes, data models, or log-source constraints required by your SIEM.
+- Tune thresholds and exclusions against expected administrative activity.
+- Review ATT&CK mappings for your detection library taxonomy.
