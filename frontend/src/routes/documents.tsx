@@ -33,12 +33,6 @@ const documents = [
       "Survey material and feedback collection used during product validation.",
     href: "/dr-siem-user-survey.pdf",
   },
-  {
-    title: "Testing Iteration 3",
-    description:
-      "Third testing iteration results and follow-up validation details.",
-    href: "/dr-siem-testing-iteration-3.pdf",
-  },
 ];
 
 function RouteComponent() {
