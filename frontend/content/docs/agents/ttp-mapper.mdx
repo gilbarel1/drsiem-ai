@@ -1,0 +1,34 @@
+---
+title: TTP Mapper Agent
+description: Maps SIEM rules to MITRE ATT&CK tactics and techniques.
+---
+
+The TTP Mapper analyzes a SIEM rule in Sigma, Splunk SPL, or QRadar AQL and selects the most relevant MITRE ATT&CK tactic and technique.
+
+## When it is used
+
+Use it when you need coverage metadata or detection-library tagging:
+
+```text
+Map this Sigma rule to MITRE ATT&CK:
+<paste rule>
+```
+
+## Tool
+
+| Tool | What it does |
+| --- | --- |
+| `getTechnique` | Searches MITRE ATT&CK techniques by two or three high-level keywords. |
+
+## Mapping workflow
+
+1. Analyze field names, operators, values, and rule intent.
+2. Explain the detected behavior in natural language.
+3. Extract exactly two or three high-level ATT&CK keywords.
+4. Search ATT&CK techniques with `getTechnique`.
+5. Select the best matching tactic and technique.
+6. Return the tactic, technique ID, technique name, and justification.
+
+## Input quality
+
+The mapper works best with the complete rule and any helpful context about source logs or deployment environment.

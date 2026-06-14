@@ -1,0 +1,51 @@
+---
+title: Dr. SIEM
+description: Documentation for using the multi-agent SIEM detection engineering assistant.
+---
+
+Dr. SIEM helps detection engineers create, translate, map, and optimize SIEM rules from one chat workflow. The app routes supported security tasks through a central orchestrator and a set of specialized agents.
+
+## What you can do
+
+- Generate validated Sigma detection rules from an attack technique, detection goal, or threat behavior.
+- Translate Sigma rules to Splunk SPL or QRadar AQL.
+- Convert Splunk SPL into Sigma by parsing the query structure.
+- Map Sigma, SPL, or AQL rules to MITRE ATT&CK tactics and techniques.
+- Analyze CTI reports, IOC lists, and threat-report URLs to produce behavior-focused Sigma rules.
+- Compare two existing rules to decide whether to keep one, keep both, or consolidate overlap.
+
+## Main workflow
+
+1. Sign in from the login screen.
+2. Start a new chat from the main app.
+3. Describe the detection-engineering task in plain language.
+4. Review the orchestrator plan when your request requires multiple steps.
+5. Inspect each returned rule, translation, ATT&CK mapping, or optimization recommendation before using it operationally.
+
+## Supported domain
+
+The orchestrator is intentionally scoped to SIEM rule generation, translation, optimization, CTI analysis, and MITRE ATT&CK mapping. Requests outside that domain are rejected instead of answered by a general-purpose assistant.
+
+## Good prompts
+
+```text
+Generate a Sigma rule for suspicious PowerShell encoded commands.
+```
+
+```text
+Translate this Sigma rule to QRadar AQL:
+<paste full Sigma YAML>
+```
+
+```text
+Read this CTI report and generate a detection rule:
+https://example.com/threat-report
+```
+
+```text
+Compare these two Splunk rules and tell me whether both should stay in the library.
+```
+
+## Review expectations
+
+Treat generated content as analyst-assistive output. Validate platform field mappings, indexes, sourcetypes, event schemas, false positives, thresholds, and deployment-specific tuning before putting a rule into production.

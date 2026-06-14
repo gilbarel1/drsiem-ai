@@ -24,8 +24,9 @@
     "noUncheckedSideEffectImports": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "collections/*": ["./.source/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src", "content", "source.config.ts", ".source"]
 }

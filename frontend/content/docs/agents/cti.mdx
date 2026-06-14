@@ -1,0 +1,34 @@
+---
+title: CTI Analyst Agent
+description: Turns threat intelligence into behavior-focused Sigma detections.
+---
+
+The CTI Analyst reads threat intelligence and produces one behavior-focused Sigma detection rule. It accepts raw text, IOC lists, structured exports, free-form behavior descriptions, and URLs.
+
+## Supported inputs
+
+- Threat-report text, vendor blogs, and DFIR notes.
+- IOC lists containing hashes, IPs, domains, URLs, paths, mutexes, or command lines.
+- MITRE ATT&CK technique descriptions and procedure examples.
+- STIX, MISP, OpenCTI, JSON, or CSV indicator bundles.
+- Bare threat-report URLs.
+
+## Tool
+
+| Tool | What it does |
+| --- | --- |
+| `fetchCtiUrl` | Fetches up to five HTTP(S) URLs, strips HTML, removes obvious page chrome, and returns readable text truncated to roughly 60,000 characters per page. |
+
+## Analysis workflow
+
+1. Fetch URLs if the prompt contains report links.
+2. Remove navigation, ads, banners, footers, and unrelated page content.
+3. Identify the highest-value threat behavior.
+4. Choose the right Sigma `logsource`.
+5. Extract concrete observables.
+6. Prefer behavior over static IOCs when possible.
+7. Avoid fabricating indicators that are not present in the source.
+
+## Output
+
+The agent returns a threat summary, selected observables, a complete Sigma YAML rule, and caveats such as expected false positives or tuning guidance.

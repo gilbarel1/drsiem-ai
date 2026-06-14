@@ -1,0 +1,4 @@
+{
+  "title": "Agents",
+  "pages": ["orchestrator", "rule-generator", "translator", "cti", "ttp-mapper", "optimizer", "tools"]
+}

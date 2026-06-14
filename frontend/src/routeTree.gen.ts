@@ -10,14 +10,27 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as DocumentsRouteImport } from './routes/documents'
+import { Route as DocsRouteImport } from './routes/docs'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
+import { Route as DocsSplatRouteImport } from './routes/docs.$'
 import { Route as AppChatChatIdRouteImport } from './routes/_app.chat.$chatId'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocumentsRoute = DocumentsRouteImport.update({
+  id: '/documents',
+  path: '/documents',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AboutRoute = AboutRouteImport.update({
@@ -34,6 +47,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const DocsSplatRoute = DocsSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => DocsRoute,
+} as any)
 const AppChatChatIdRoute = AppChatChatIdRouteImport.update({
   id: '/chat/$chatId',
   path: '/chat/$chatId',
@@ -41,14 +59,20 @@ const AppChatChatIdRoute = AppChatChatIdRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/about': typeof AboutRoute
-  '/login': typeof LoginRoute
   '/': typeof AppIndexRoute
+  '/about': typeof AboutRoute
+  '/docs': typeof DocsRouteWithChildren
+  '/documents': typeof DocumentsRoute
+  '/login': typeof LoginRoute
+  '/docs/$': typeof DocsSplatRoute
   '/chat/$chatId': typeof AppChatChatIdRoute
 }
 export interface FileRoutesByTo {
   '/about': typeof AboutRoute
+  '/docs': typeof DocsRouteWithChildren
+  '/documents': typeof DocumentsRoute
   '/login': typeof LoginRoute
+  '/docs/$': typeof DocsSplatRoute
   '/': typeof AppIndexRoute
   '/chat/$chatId': typeof AppChatChatIdRoute
 }
@@ -56,20 +80,40 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/about': typeof AboutRoute
+  '/docs': typeof DocsRouteWithChildren
+  '/documents': typeof DocumentsRoute
   '/login': typeof LoginRoute
+  '/docs/$': typeof DocsSplatRoute
   '/_app/': typeof AppIndexRoute
   '/_app/chat/$chatId': typeof AppChatChatIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/about' | '/login' | '/' | '/chat/$chatId'
+  fullPaths:
+    | '/'
+    | '/about'
+    | '/docs'
+    | '/documents'
+    | '/login'
+    | '/docs/$'
+    | '/chat/$chatId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/about' | '/login' | '/' | '/chat/$chatId'
+  to:
+    | '/about'
+    | '/docs'
+    | '/documents'
+    | '/login'
+    | '/docs/$'
+    | '/'
+    | '/chat/$chatId'
   id:
     | '__root__'
     | '/_app'
     | '/about'
+    | '/docs'
+    | '/documents'
     | '/login'
+    | '/docs/$'
     | '/_app/'
     | '/_app/chat/$chatId'
   fileRoutesById: FileRoutesById
@@ -77,6 +121,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AboutRoute: typeof AboutRoute
+  DocsRoute: typeof DocsRouteWithChildren
+  DocumentsRoute: typeof DocumentsRoute
   LoginRoute: typeof LoginRoute
 }
 
@@ -89,6 +135,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/documents': {
+      id: '/documents'
+      path: '/documents'
+      fullPath: '/documents'
+      preLoaderRoute: typeof DocumentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/about': {
       id: '/about'
       path: '/about'
@@ -99,7 +159,7 @@ declare module '@tanstack/react-router' {
     '/_app': {
       id: '/_app'
       path: ''
-      fullPath: ''
+      fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
@@ -109,6 +169,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/docs/$': {
+      id: '/docs/$'
+      path: '/$'
+      fullPath: '/docs/$'
+      preLoaderRoute: typeof DocsSplatRouteImport
+      parentRoute: typeof DocsRoute
     }
     '/_app/chat/$chatId': {
       id: '/_app/chat/$chatId'
@@ -132,9 +199,21 @@ const AppRouteChildren: AppRouteChildren = {
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
+interface DocsRouteChildren {
+  DocsSplatRoute: typeof DocsSplatRoute
+}
+
+const DocsRouteChildren: DocsRouteChildren = {
+  DocsSplatRoute: DocsSplatRoute,
+}
+
+const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AboutRoute: AboutRoute,
+  DocsRoute: DocsRouteWithChildren,
+  DocumentsRoute: DocumentsRoute,
   LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport

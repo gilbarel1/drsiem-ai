@@ -1,0 +1,38 @@
+---
+title: Tool reference
+description: Backend tools used by the Dr. SIEM agents.
+---
+
+## MITRE and Sigma tools
+
+| Tool | Used by | Purpose |
+| --- | --- | --- |
+| `getTechnique` | Rule Generator, TTP Mapper | Searches MITRE ATT&CK techniques by keyword using Chroma Cloud. |
+| `getMitigationByTechniqueId` | Rule Generator | Loads local ATT&CK data and returns mitigations for a technique ID. |
+| `validateSigmaRule` | Rule Generator | Runs `validate_sigma.py` through Bun and pySigma to validate YAML syntax and correlation structure. |
+
+## Translation tools
+
+| Tool | Used by | Purpose |
+| --- | --- | --- |
+| `translateSigmaToSplunk` | Translator | Runs `translate_sigma.py` and returns Splunk SPL. |
+| `translateSigmaToQRadar` | Translator | Runs `translate_sigma_qradar.py` and returns QRadar AQL. |
+| `parseSplunkRule` | Translator | Parses Splunk SPL into a structured representation for Sigma reconstruction. |
+
+## CTI tool
+
+| Tool | Used by | Purpose |
+| --- | --- | --- |
+| `fetchCtiUrl` | CTI Analyst | Fetches one to five HTTP(S) URLs, follows redirects, strips HTML, and returns readable text. |
+
+## Optimizer internals
+
+The Optimizer uses OpenRouter embeddings directly through the REST API and computes cosine similarity locally. It then runs three additional AI analysis stages when two rules are similar enough to require deeper review.
+
+## Environment dependencies
+
+Some tools depend on runtime configuration:
+
+- `OPENROUTER_API_KEY` for LLM and embedding calls.
+- `CHROMA_API_KEY`, `CHROMA_TENANT`, and `CHROMA_DATABASE` for MITRE technique search.
+- `PYSIGMA_SCRIPTS_DIR`, `PYTHON_PATH`, or `PYSIGMA_QRADAR_PYTHON` when overriding default pySigma script execution.
