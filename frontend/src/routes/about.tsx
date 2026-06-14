@@ -86,6 +86,9 @@ function RouteComponent() {
                 <Link to="/documents">Documents</Link>
               </Button>
               <Button asChild variant="ghost" size="sm">
+                <Link to="/research">Research</Link>
+              </Button>
+              <Button asChild variant="ghost" size="sm">
                 <Link to="/login">Log in</Link>
               </Button>
               <Button asChild size="sm">
