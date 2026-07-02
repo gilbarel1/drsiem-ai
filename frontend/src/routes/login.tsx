@@ -30,7 +30,7 @@ const signInWithGoogle = async () => {
 function RouteComponent() {
   return (
     <div className="flex flex-col gap-8 pt-6 px-6">
-      <ReturnLink />
+      <ReturnLink to="/about" />
       <div className="flex flex-col gap-6 pt-4">
         <div className="mt-[10vh] flex flex-col items-center justify-center gap-6">
           <Card className="overflow-hidden p-0 bg-white dark:bg-card">

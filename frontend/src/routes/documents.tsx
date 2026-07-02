@@ -39,7 +39,7 @@ function RouteComponent() {
   return (
     <div className="min-h-screen overflow-y-auto bg-background text-foreground">
       <section className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-6 py-8 md:px-10 md:py-12">
-        <ReturnLink />
+        <ReturnLink to="/about" />
 
         <header className="flex flex-col gap-3">
           <div className="flex items-center gap-3">

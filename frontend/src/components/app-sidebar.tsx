@@ -130,7 +130,7 @@ export function AppSidebar() {
     <Sidebar>
       {/* Header with title */}
       <SidebarHeader className="border-b">
-        <Link to="/" className="flex items-center gap-2 px-2 py-1">
+        <Link to="/about" className="flex items-center gap-2 px-2 py-1">
           <FingerprintIcon className="size-6" />
           <span className="text-lg font-semibold tracking-tight">Dr. SIEM</span>
         </Link>
