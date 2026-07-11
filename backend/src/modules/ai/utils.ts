@@ -19,7 +19,7 @@ export async function generateTitleFromUserMessage({
   message: MyUIMessage;
 }) {
   const { text: title } = await generateText({
-    model: openrouter.completion("google/gemini-3-flash-preview"),
+    model: openrouter("google/gemini-3-flash-preview"),
     system: titlePrompt,
     prompt: getTextFromMessage(message),
   });
